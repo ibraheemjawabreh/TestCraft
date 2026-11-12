@@ -2,14 +2,15 @@ import {z} from 'zod'
 import {apiUser,apiFailure,checkOrigin,ApiError} from '@/lib/auth/api-auth'
 import {createPracticalChallenge} from '@/lib/admin/practical-challenges'
 import {practicalChallengeSchema} from '@/lib/validations/practical-challenge'
+import {readAdminChallenges} from '@/lib/admin/challenges'
 export const runtime='nodejs'
 export async function POST(request:Request){
  try{
  checkOrigin(request);const {db}=await apiUser(true)
  const {id,request_id}=z.object({id:z.string().uuid(),request_id:z.string().uuid()}).strict().parse(await request.json())
- const sourceResult=await db.from('challenges').select('*').eq('id',id).single()
- if(sourceResult.error||!sourceResult.data)throw new ApiError(404,'Challenge unavailable')
- const source=sourceResult.data
+ const sourceResult=await readAdminChallenges(db,id)
+ const source=sourceResult.data?.[0]
+ if(sourceResult.error||!source)throw new ApiError(404,'Challenge unavailable')
  if(!['login_form','registration_form','storefront'].includes(source.practical_app_key||''))throw new ApiError(400,'Choose a supported practical application first')
  const slug=String(source.slug||'challenge').slice(0,58)+'-copy-'+request_id.replaceAll('-','')
  const existing=await db.from('challenges').select('id').eq('slug',slug).maybeSingle()

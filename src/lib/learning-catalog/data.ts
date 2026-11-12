@@ -3,7 +3,6 @@ import { cache } from 'react'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { getVerifiedViewer } from '@/lib/auth/viewer'
 
 const id = z.string().regex(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i)
 const text = z.string().nullable()
@@ -16,6 +15,7 @@ const catalog = z.array(z.object({
   modules: z.array(z.object({ id, ...title, ...description, lessons: z.array(lesson) })),
 }))
 const study = z.object({ lesson_id: id.nullable(), started: z.boolean(), completed: z.array(id), available: z.array(id) })
+const moduleStatus = z.array(z.object({ id, allowed: z.boolean(), assessment: z.boolean().optional() }))
 export type CatalogPath = z.infer<typeof catalog>[number]
 export type PathStudy = z.infer<typeof study>
 
@@ -38,8 +38,6 @@ export const readCatalog = cache(async (slug: string | null = null) => {
   }
 })
 
-export const getPublicViewer = getVerifiedViewer
-
 export async function readPathStudy(slug: string | null, db?: Awaited<ReturnType<typeof createClient>>) {
   try {
     const client = db ?? await createClient()
@@ -48,5 +46,17 @@ export async function readPathStudy(slug: string | null, db?: Awaited<ReturnType
     return !error && parsed.success ? parsed.data : null
   } catch {
     return null
+  }
+}
+
+export async function readPathAssessmentModules(pathId: string) {
+  try {
+    const client = await createClient()
+    const { data, error } = await client.rpc('curriculum_path_status', { p_path: pathId })
+    const parsed = moduleStatus.safeParse(data)
+    if (error || !parsed.success) return new Set<string>()
+    return new Set(parsed.data.filter(module => module.allowed && module.assessment).map(module => module.id))
+  } catch {
+    return new Set<string>()
   }
 }

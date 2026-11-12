@@ -36,8 +36,8 @@ export default async function TesterLessonPage({
           </h1>
           <p className="text-muted-foreground">
             {locale === 'ar'
-              ? 'يجب إكمال الدروس والتحديات في الموديول السابق أولاً لفتح هذا الموديول والوصول إلى هذا الدرس.'
-              : 'You must complete the lessons and challenges in the previous module first to unlock this module.'}
+              ? 'يجب إكمال الدروس في الوحدة السابقة أولاً لفتح هذا الموديول والوصول إلى هذا الدرس.'
+              : 'You must complete the lessons in the previous module first to unlock this module.'}
           </p>
           <Link
             href={`/${locale}/academy`}
@@ -93,7 +93,7 @@ export default async function TesterLessonPage({
         lessonId={lesson.id}
         userId={user.id}
         isCompleted={lesson.is_completed}
-        relatedChallengeId={lesson.related_challenge_id ?? null}
+        assessmentModule={navigation?.assessment ? lesson.module_id : null}
         nextLessonId={nextLessonId}
         nextLessonAvailable={navigation?.next?.available ?? false}
         nextModule={!!navigation?.next && navigation.next.module_id !== lesson.module_id}

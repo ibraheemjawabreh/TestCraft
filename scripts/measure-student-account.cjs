@@ -57,9 +57,112 @@ async function verifyMenuHydration(browser) {
       assert.equal(await trigger.getAttribute('aria-controls'), await dropdown.getAttribute('id'))
       await page.keyboard.press('Escape')
       await dropdown.waitFor({state:'hidden'})
-      assert(await trigger.evaluate(node => node === document.activeElement))
+      await expect(trigger).toBeFocused()
       console.log('PASS: signed-in homepage account menu hydration, ARIA and keyboard focus in ' + locale)
     } finally { await student.close() }
+  }
+}
+
+async function verifySiteJourney(browser) {
+  // Next.js normalizes loopback hosts to localhost on middleware redirects.
+  const site = 'http://localhost:3210'
+  const guest = await context(browser, 0, { viewport: { width: 320, height: 800 } })
+  const home = '/en/academy/home'
+  const paths = '/en/learning-paths'
+  const detail = paths + '/bench-1'
+  const back = 'Back to the homepage'
+  try {
+    const page = await guest.newPage()
+    const header = page.getByRole('banner')
+    const language = label => header.getByRole('combobox', { name: label })
+    const theme = label => header.getByRole('combobox', { name: label })
+    const nav = label => header.getByRole('navigation', { name: label })
+    const verifyChrome = async (lang, mode) => {
+      await expect(language(lang)).toBeVisible()
+      await expect(theme(mode)).toBeVisible()
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321)
+    }
+    await json('/__events')
+    await page.goto(site + '/en')
+    await expect(page.locator('#hero-heading')).toBeVisible()
+    await expect(nav('Main navigation').getByRole('link')).toHaveText(['Home'])
+    await expect(page.locator('a[href^="/en/learning-paths"], a[href^="/en/academy"]')).toHaveCount(0)
+    await expect.poll(() => header.locator('img').evaluate(img =>
+      decodeURIComponent(img.currentSrc).includes('/TestCraft_logo.png') && img.naturalWidth > 0
+    )).toBe(true)
+    for (const route of [home, paths, detail, detail + '/start', '/en/academy/assessments']) {
+      const response = await guest.request.get(site + route, { maxRedirects: 0 })
+      assert.equal(response.status(), 307)
+      const destination = new URL(response.headers().location, site)
+      assert.equal(destination.pathname, '/en/login')
+      assert.equal(destination.searchParams.get('redirectTo'), route)
+    }
+    assert(!(await json('/__events')).some(event => event.path.startsWith('/rest/')), 'A guest journey must not fetch curriculum data')
+
+    for (const [route, link] of [['/login', 'Log in'], ['/register', 'Sign up']]) {
+      await header.getByRole('link', { name: link, exact: true }).click()
+      await expect(page).toHaveURL(site + '/en' + route)
+      await verifyChrome('Switch language', 'Toggle theme')
+      await page.getByRole('link', { name: back }).click()
+      await expect(page).toHaveURL(site + '/en')
+    }
+    await verifyChrome('Switch language', 'Toggle theme')
+    await theme('Toggle theme').selectOption('light')
+    await expect(page.locator('html')).toHaveClass(/\blight\b/)
+    await header.getByRole('link', { name: 'Log in', exact: true }).click()
+    const login = async () => {
+      await page.locator('input[name="email"]').fill('fixture2@example.test')
+      await page.locator('input[name="password"]').fill('Fixture!1234')
+      await page.locator('form button[type="submit"]').click()
+    }
+    await login()
+    await expect(page).toHaveURL(site + home)
+    await expect(page.getByText('Paths you have started', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Benchmark path 1', exact: true })).toBeVisible()
+    await page.goto(site + '/en')
+    await expect(page).toHaveURL(site + home)
+    await verifyChrome('Switch language', 'Toggle theme')
+    await nav('Main navigation').getByRole('link', { name: 'Learning Paths' }).click()
+    await expect(page).toHaveURL(site + paths)
+    await verifyChrome('Switch language', 'Toggle theme')
+    await page.locator('main a[href="' + detail + '"]').click()
+    await expect(page).toHaveURL(site + detail)
+    await expect(title(page, 'Benchmark path 1')).toBeVisible()
+    await expect(page.locator('html')).toHaveClass(/\blight\b/)
+    await language('Switch language').selectOption('ar')
+    await expect(page).toHaveURL(site + '/ar/learning-paths/bench-1')
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await verifyChrome('تغيير اللغة', 'تبديل المظهر')
+    await theme('تبديل المظهر').selectOption('dark')
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    await header.locator('nav a[href="/ar/academy/assessments"]').click()
+    await expect(page).toHaveURL(site + '/ar/academy/assessments')
+    await verifyChrome('تغيير اللغة', 'تبديل المظهر')
+    const account = header.getByRole('button', { name: 'قائمة الحساب', exact: true })
+    await account.click()
+    await menu(page).locator('a[href="/ar/settings"]').click()
+    await expect(page).toHaveURL(site + '/ar/settings')
+    await verifyChrome('تغيير اللغة', 'تبديل المظهر')
+    await expect(theme('تبديل المظهر')).toHaveValue('dark')
+    await account.click()
+    await menu(page).getByRole('menuitem', { name: 'تسجيل الخروج' }).click()
+    await expect(page).toHaveURL(site + '/ar')
+    await expect(page.locator('#hero-heading')).toBeVisible()
+    await page.goto(site + '/ar/learning-paths/bench-1')
+    await expect(page).toHaveURL(/\/ar\/login\?redirectTo=/)
+    await expect(page.getByRole('link', { name: 'العودة للصفحة العامة' })).toHaveAttribute('href', '/ar')
+    await language('تغيير اللغة').selectOption('en')
+    await expect(page).toHaveURL(/\/en\/login\?redirectTo=/)
+    assert.equal(new URL(page.url()).searchParams.get('redirectTo'), detail)
+    await login()
+    await expect(page).toHaveURL(site + detail)
+    await expect(title(page, 'Benchmark path 1')).toBeVisible()
+    await page.locator('main a[href="' + detail + '/start"]').click()
+    await expect(page).toHaveURL(/\/en\/academy\/lessons\/[a-f0-9-]+$/)
+    await expect(page.getByRole('heading', { name: /^Benchmark lesson /, level: 1 })).toBeVisible()
+    console.log('PASS: guest and student separation, original logo, auth back links, bilingual controls at 320px, sign-out, deep-link handoff and lesson launch')
+  } finally {
+    await guest.close()
   }
 }
 
@@ -73,9 +176,9 @@ async function verify(browser) {
     const g = await guest.newPage()
     assert.equal((await g.goto(app+'/en')).status(),200)
     const publicNav = g.getByRole('navigation',{name:'Main navigation',exact:true})
-    assert.deepEqual(await publicNav.getByRole('link').allTextContents(),['Home','Learning Paths'])
-    await g.getByRole('link',{name:'Log in',exact:true}).waitFor()
-    await g.getByRole('link',{name:'Sign up',exact:true}).waitFor()
+    assert.deepEqual(await publicNav.getByRole('link').allTextContents(),['Home'])
+    await g.getByRole('banner').getByRole('link',{name:'Log in',exact:true}).waitFor()
+    await g.getByRole('banner').getByRole('link',{name:'Sign up',exact:true}).waitFor()
     assert.equal(await open(g).count(),0)
     for (const route of ['/en/profile','/ar/profile','/en/settings']) {
       const response = await guest.request.get(app+route,{maxRedirects:0})
@@ -89,7 +192,7 @@ async function verify(browser) {
     const p = await student.newPage()
     await p.goto(app+'/en')
     const primary = p.getByRole('navigation',{name:'Main navigation',exact:true})
-    assert.deepEqual(await primary.getByRole('link').allTextContents(),['Home','Learning Paths','Progress','Challenges'])
+    assert.deepEqual(await primary.getByRole('link').allTextContents(),['Home','Learning Paths','Progress','My Assessments'])
     assert.equal(await p.getByRole('link',{name:'Log in',exact:true}).count(),0)
     assert.equal(await open(p).locator('img').getAttribute('src'),'/favicon.svg')
     await open(p).click()
@@ -104,7 +207,7 @@ async function verify(browser) {
     assert(await p.evaluate(()=>document.activeElement?.getAttribute('role')==='menuitem'))
     await p.keyboard.press('Escape')
     await menu(p).waitFor({state:'hidden'})
-    assert(await open(p).evaluate(node=>node===document.activeElement))
+    await expect(open(p)).toBeFocused()
     await json('/__events')
     await open(p).click()
     await menu(p).getByRole('menuitem',{name:'My Profile'}).click()
@@ -118,8 +221,8 @@ async function verify(browser) {
       'Profile must display persisted rewards without writing any rows')
     await p.screenshot({path:directory+'/profile-en.png',fullPage:true})
 
-    await p.getByRole('link',{name:'My reports and review feedback',exact:true}).click()
-    await title(p,'Your Reports').waitFor()
+    await p.getByRole('link',{name:'Report archive',exact:true}).click()
+    await title(p,'Report archive').waitFor()
     await p.getByText('Benchmark report',{exact:true}).first().waitFor()
     await primary.getByRole('link',{name:'Progress',exact:true}).click()
     await p.getByText('Completed Lessons',{exact:true}).waitFor()
@@ -204,7 +307,7 @@ async function verify(browser) {
       menu(m).getByRole('menuitem',{name:'تسجيل الخروج'}).tap(),
     ])
     assert.equal(logout.status(),303)
-    await m.waitForURL('**/ar/login')
+    await m.waitForURL('**/ar')
     await m.goto(app+'/ar/profile')
     await m.waitForURL('**/ar/login?**')
     await p.reload()
@@ -218,8 +321,8 @@ async function verify(browser) {
     await g.locator('input[name="confirmPassword"]').fill('Fixture!1234')
     await g.getByRole('checkbox').click()
     await g.locator('form button[type="submit"]').click()
-    await g.waitForURL('**/en/academy',{timeout:20000})
-    await g.getByText('Welcome back, ليان QA',{exact:true}).waitFor()
+    await g.waitForURL('**/en/academy/home',{timeout:20000})
+    await title(g,'Welcome, ليان QA').waitFor()
     const registered = await json('/__account?user=4')
     assert.equal(registered.metadata.display_name,'ليان QA')
     assert.match(registered.username,/^learner_[a-f0-9]{24}_[a-f0-9]{6}$/)
@@ -296,7 +399,8 @@ async function measure(browser) {
 ;(async()=>{
   const browser = await chromium.launch({channel:'chrome'})
   try {
-    if (process.argv.includes('--verify-hydration')) await verifyMenuHydration(browser)
+    if (process.argv.includes('--verify-site')) await verifySiteJourney(browser)
+    else if (process.argv.includes('--verify-hydration')) await verifyMenuHydration(browser)
     else if (process.argv.includes('--verify')) await verify(browser)
     else await measure(browser)
   }

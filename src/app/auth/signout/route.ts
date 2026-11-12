@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     )
     return new NextResponse(null, {
       status: 303,
-      headers: { Location: `/${locale}/login`, 'Cache-Control': 'no-store' },
+      headers: { Location: `/${locale}`, 'Cache-Control': 'no-store' },
     })
   } catch (error) {
     return apiFailure(error)

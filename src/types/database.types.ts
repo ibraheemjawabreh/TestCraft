@@ -91,6 +91,9 @@ export type Database = {
           actual_result: string
           admin_feedback: string | null
           admin_score: number | null
+          admin_classification?: string | null
+          environment?: string
+          evidence_url?: string | null
           attempt_id: string | null
           challenge_id: string | null
           created_at: string | null

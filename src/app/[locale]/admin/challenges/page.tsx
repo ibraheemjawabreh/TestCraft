@@ -1,12 +1,10 @@
 import { resolveLocale } from '@/lib/locale'
-import NextLink from 'next/link'
-import { Plus, Trophy, Target, LayoutDashboard, Bug, Zap, Layers } from 'lucide-react'
+import { Trophy, Target, LayoutDashboard, Bug, Zap, Layers } from 'lucide-react'
 
 import { getDictionary } from '@/i18n/get-dictionary'
 import { getAdminChallenges } from '@/lib/admin/challenges'
 import { ChallengesTable } from '@/components/admin/challenges/challenges-table'
 import { ChallengeStat } from '@/components/admin/challenges/challenge-stats'
-import { Button } from '@/components/ui/button'
 import type { Locale } from '@/i18n/config'
 
 interface ChallengesPageProps {
@@ -38,19 +36,12 @@ export default async function ChallengesPage({ params }: ChallengesPageProps) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-heading text-3xl font-bold tracking-tight text-foreground">
-            {dictionary.admin.challenges.title}
+            {locale === 'ar' ? 'أرشيف التحديات القديمة' : 'Legacy Challenges'}
           </h1>
           <p className="mt-2 text-muted-foreground">
-            {dictionary.admin.challenges.subtitle}
+            {locale === 'ar' ? 'راجع سجلات التحديات والمحاولات السابقة.' : 'Review historical challenges and their submissions.'}
           </p>
         </div>
-        {/* Only one official creation path: Practical Challenge Builder */}
-        <Button asChild className="gap-2 bg-violet-600 hover:bg-violet-700 text-white">
-          <NextLink href={`/${locale}/admin/challenges/new`}>
-            <Plus className="h-4 w-4" />
-            Create Practical Challenge
-          </NextLink>
-        </Button>
       </div>
 
       {/* Stats */}

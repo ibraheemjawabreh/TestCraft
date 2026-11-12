@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import Link from 'next/link'
+import { ReportStatus } from './challenges/report-status'
 import { Search, Filter } from 'lucide-react'
 import type { Dictionary } from '@/i18n/types'
 import type { ReportWithChallenge } from '@/lib/academy/reports'
@@ -22,21 +24,6 @@ const SEVERITY_STYLE: Record<SeverityLevel, string> = {
   Medium: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
   High: 'text-orange-400 bg-orange-500/10 border-orange-500/20',
   Critical: 'text-red-400 bg-red-500/10 border-red-500/20',
-}
-
-const STATUS_STYLE: Record<ReportStatus, string> = {
-  Pending: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-  Reviewed: 'text-green-400 bg-green-500/10 border-green-500/20',
-  Rejected: 'text-red-400 bg-red-500/10 border-red-500/20',
-}
-
-function formatDate(dateStr: string | null): string {
-  if (!dateStr) return '—'
-  return new Date(dateStr).toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
 }
 
 export function ReportsTable({ reports, dictionary, locale }: ReportsTableProps) {
@@ -166,9 +153,9 @@ export function ReportsTable({ reports, dictionary, locale }: ReportsTableProps)
                     className="hover:bg-[#fff7ed]/70 dark:hover:bg-white/[0.03] transition-colors"
                   >
                     <td className="px-4 py-3.5 max-w-[220px]">
-                      <span className="block font-medium text-foreground truncate">
+                      <Link prefetch={false} href={'/' + locale + '/academy/reports/' + report.id} className="block truncate font-medium text-primary hover:underline">
                         {report.title}
-                      </span>
+                      </Link>
                     </td>
                     <td className="hidden sm:table-cell px-4 py-3.5 text-muted-foreground max-w-[160px]">
                       <span className="block truncate">
@@ -179,21 +166,11 @@ export function ReportsTable({ reports, dictionary, locale }: ReportsTableProps)
                       <span
                         className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${SEVERITY_STYLE[report.reported_severity]}`}
                       >
-                        {dictionary.academy[report.reported_severity.toLowerCase() as 'low' | 'medium' | 'high' | 'critical']}
+                        {dictionary.academy[report.reported_severity?.toLowerCase() as 'low' | 'medium' | 'high' | 'critical']}
                       </span>
                     </td>
                     <td className="px-4 py-3.5">
-                      {report.status && (
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[report.status]}`}
-                        >
-                          {report.status === 'Pending'
-                            ? dictionary.academy.pendingReview
-                            : report.status === 'Reviewed'
-                            ? dictionary.academy.reviewed
-                            : dictionary.academy.rejectedReports}
-                        </span>
-                      )}
+                      <ReportStatus status={report.status} locale={locale} />
                     </td>
                     <td className="hidden md:table-cell px-4 py-3.5 text-muted-foreground text-xs">
                       <FormattedDate value={report.created_at} locale={locale} fallback="-" dateStyle="medium" />

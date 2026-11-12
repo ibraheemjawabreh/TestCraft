@@ -54,7 +54,7 @@ async function main() {
         const t = performance.now()
         const result = await completeLessonAndSync(owner.user.id,lesson.id)
         const wallMs = performance.now()-t
-        assert.deepEqual(result,{data:{moduleCompleted:false,challengeUnlocked:false},error:null})
+        assert.deepEqual(result,{data:{moduleCompleted:false},error:null})
         const events = await read('/__events')
         assert(events.every(e=>e.status<400),JSON.stringify(events.filter(e=>e.status>=400)))
         const sql = events.filter(e=>e.path.startsWith('/rest/'))

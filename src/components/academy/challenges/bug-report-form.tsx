@@ -9,13 +9,22 @@ import { Loader2, Send } from 'lucide-react'
 import { bugReportSchema, type BugReportFormValues } from '@/lib/validations/bug-report'
 import type { Dictionary } from '@/i18n/types'
 import type { Database } from '@/types/database.types'
+import type { Locale } from '@/i18n/config'
+import { challengeReportsCopy } from '@/i18n/challenge-reports'
 
 type SeverityLevel = Database['public']['Enums']['severity_level']
 
+export type ReportFormDictionary = Pick<Dictionary, 'challengeLab' | 'validation'> & {
+  academy: Pick<Dictionary['academy'], 'low' | 'medium' | 'high' | 'critical' | 'submitting'>
+  factory: Pick<Dictionary['factory'], 'lab'>
+}
+
 interface BugReportFormProps {
   challengeId: string
-  labTemplateId: string | null
-  dictionary: Dictionary
+  attemptId?: string
+  resetReportsHref?: string
+  locale?: Locale
+  dictionary: ReportFormDictionary
 }
 
 const SEVERITIES: SeverityLevel[] = ['Low', 'Medium', 'High', 'Critical']
@@ -27,7 +36,7 @@ const SEVERITY_STYLE: Record<SeverityLevel, string> = {
   Critical: 'border-red-500/40 text-red-400 peer-checked:bg-red-500/10 peer-checked:border-red-400',
 }
 
-function resolveValidationMessage(key: string, dictionary: Dictionary): string {
+function resolveValidationMessage(key: string, dictionary: ReportFormDictionary): string {
   const map: Record<string, string> = {
     reportTitleMin: dictionary.validation.reportTitleMin,
     reportTitleMax: dictionary.validation.reportTitleMax,
@@ -41,9 +50,11 @@ function resolveValidationMessage(key: string, dictionary: Dictionary): string {
   return map[key] ?? key
 }
 
-export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugReportFormProps) {
+export function BugReportForm({ challengeId, attemptId, resetReportsHref, locale = 'en', dictionary }: BugReportFormProps) {
   const router = useRouter()
   const requestId = useRef<string | null>(null)
+  const submitting = useRef(false)
+  const labels = challengeReportsCopy(locale)
   const [serverError, setServerError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -63,8 +74,9 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
   const isLoading = isSubmitting || isPending
 
   const onSubmit = (data: BugReportFormValues) => {
-    if (!data.environment || data.environment.trim().length < 3) { setServerError(dictionary.validation.required); return }
+    if (submitting.current) return
     requestId.current ||= crypto.randomUUID()
+    submitting.current = true
     setServerError(null)
     setSuccessMessage(null)
 
@@ -73,22 +85,28 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
         const res = await fetch('/api/academy/reports', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...data, challengeId, labTemplateId, request_id: requestId.current }),
+          body: JSON.stringify({ ...data, challengeId, attemptId, request_id: requestId.current }),
         })
 
         const json = (await res.json()) as { error?: string }
 
         if (!res.ok || json.error) {
-          setServerError(json.error || dictionary.challengeLab.reportSubmitFailed)
+          setServerError(json.error === 'attempt_closed' ? labels.attemptClosed
+            : json.error === 'setup_required' ? labels.setupRequired
+            : json.error === 'challenge_unavailable' ? labels.locked
+            : json.error === 'invalid_report' ? labels.invalidReport : dictionary.challengeLab.reportSubmitFailed)
           return
         }
 
         setSuccessMessage(dictionary.challengeLab.reportSubmitted)
         reset()
         requestId.current = null
-        router.refresh() // Refresh the server components to show the new report
+        if (resetReportsHref) router.replace(resetReportsHref, { scroll: false })
+        else router.refresh()
       } catch {
         setServerError(dictionary.challengeLab.reportSubmitFailed)
+      } finally {
+        submitting.current = false
       }
     })
   }
@@ -100,11 +118,19 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
       className="space-y-5"
     >
       <label className="block space-y-1 text-sm">{dictionary.factory.lab.environment}
-        <input className="w-full rounded-lg border bg-background p-3" required minLength={3} maxLength={500} {...register('environment', { required: true, minLength: 3 })} />
+        <input className="w-full rounded-lg border bg-background p-3" required disabled={isLoading}
+          aria-invalid={!!errors.environment} aria-describedby={errors.environment ? 'report-environment-error' : undefined}
+          maxLength={500} {...register('environment')} />
       </label>
+      {errors.environment && <p id="report-environment-error" role="alert" className="text-sm text-destructive">
+        {errors.environment.message === 'environmentMax' ? labels.environmentMax : labels.environmentMin}
+      </p>}
       <label className="block space-y-1 text-sm">{dictionary.factory.lab.evidence}
-        <input className="w-full rounded-lg border bg-background p-3" type="url" dir="ltr" maxLength={2000} {...register('evidence_url')} />
+        <input className="w-full rounded-lg border bg-background p-3" type="url" dir="ltr" disabled={isLoading}
+          aria-invalid={!!errors.evidence_url} aria-describedby={errors.evidence_url ? 'report-evidence-error' : undefined}
+          maxLength={2000} {...register('evidence_url')} />
       </label>
+      {errors.evidence_url && <p id="report-evidence-error" role="alert" className="text-sm text-destructive">{labels.evidenceInvalid}</p>}
       {/* Title */}
       <div className="space-y-1.5">
         <label
@@ -118,13 +144,15 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
           id="report-title"
           type="text"
           autoComplete="off"
+          aria-invalid={!!errors.title}
+          aria-describedby={errors.title ? 'report-title-error' : undefined}
           disabled={isLoading}
           className="block w-full rounded-lg border border-border/60 bg-background/60 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 transition-colors"
           placeholder={dictionary.factory.lab.titleExample}
           {...register('title')}
         />
         {errors.title && (
-          <p className="text-xs text-destructive" role="alert">
+          <p id="report-title-error" className="text-xs text-destructive" role="alert">
             {resolveValidationMessage(errors.title.message ?? '', dictionary)}
           </p>
         )}
@@ -141,6 +169,8 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
         </label>
         <textarea
           id="report-steps"
+          aria-invalid={!!errors.steps_to_reproduce}
+          aria-describedby={errors.steps_to_reproduce ? 'report-steps-error' : undefined}
           rows={5}
           disabled={isLoading}
           className="block w-full rounded-lg border border-border/60 bg-background/60 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 transition-colors resize-none"
@@ -148,7 +178,7 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
           {...register('steps_to_reproduce')}
         />
         {errors.steps_to_reproduce && (
-          <p className="text-xs text-destructive" role="alert">
+          <p id="report-steps-error" className="text-xs text-destructive" role="alert">
             {resolveValidationMessage(errors.steps_to_reproduce.message ?? '', dictionary)}
           </p>
         )}
@@ -165,6 +195,8 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
         </label>
         <textarea
           id="report-expected"
+          aria-invalid={!!errors.expected_result}
+          aria-describedby={errors.expected_result ? 'report-expected-error' : undefined}
           rows={3}
           disabled={isLoading}
           className="block w-full rounded-lg border border-border/60 bg-background/60 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 transition-colors resize-none"
@@ -172,7 +204,7 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
           {...register('expected_result')}
         />
         {errors.expected_result && (
-          <p className="text-xs text-destructive" role="alert">
+          <p id="report-expected-error" className="text-xs text-destructive" role="alert">
             {resolveValidationMessage(errors.expected_result.message ?? '', dictionary)}
           </p>
         )}
@@ -189,6 +221,8 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
         </label>
         <textarea
           id="report-actual"
+          aria-invalid={!!errors.actual_result}
+          aria-describedby={errors.actual_result ? 'report-actual-error' : undefined}
           rows={3}
           disabled={isLoading}
           className="block w-full rounded-lg border border-border/60 bg-background/60 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 transition-colors resize-none"
@@ -196,28 +230,29 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
           {...register('actual_result')}
         />
         {errors.actual_result && (
-          <p className="text-xs text-destructive" role="alert">
+          <p id="report-actual-error" className="text-xs text-destructive" role="alert">
             {resolveValidationMessage(errors.actual_result.message ?? '', dictionary)}
           </p>
         )}
       </div>
 
       {/* Severity */}
-      <div className="space-y-2">
-        <span className="block text-sm font-medium text-foreground">
+      <fieldset className="space-y-2" aria-describedby={errors.reported_severity ? 'report-severity-error' : undefined}>
+        <legend className="block text-sm font-medium text-foreground">
           {dictionary.challengeLab.reportedSeverity}
           <span className="text-destructive ms-1" aria-hidden="true">*</span>
-        </span>
+        </legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {SEVERITIES.map((sev) => (
             <label
               key={sev}
-              className={`relative flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium transition-all ${SEVERITY_STYLE[sev]} ${
+              className={`relative flex cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium transition-all focus-within:ring-2 focus-within:ring-primary ${SEVERITY_STYLE[sev]} ${
                 selectedSeverity === sev ? 'ring-1 ring-current' : 'opacity-70 hover:opacity-100'
               } ${isLoading ? 'cursor-not-allowed opacity-50' : ''}`}
             >
               <input
                 type="radio"
+                name="reported_severity"
                 className="peer sr-only"
                 value={sev}
                 disabled={isLoading}
@@ -229,11 +264,11 @@ export function BugReportForm({ challengeId, labTemplateId, dictionary }: BugRep
           ))}
         </div>
         {errors.reported_severity && (
-          <p className="text-xs text-destructive" role="alert">
+          <p id="report-severity-error" className="text-xs text-destructive" role="alert">
             {resolveValidationMessage(errors.reported_severity.message ?? '', dictionary)}
           </p>
         )}
-      </div>
+      </fieldset>
 
       {/* Server messages */}
       {serverError && (

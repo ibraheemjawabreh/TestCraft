@@ -65,7 +65,7 @@ export function ProgressDashboard({ progress, dictionary, locale, displayName }:
                   className="h-[72px] w-[72px] rounded-xl object-cover ring-2 ring-[#f97316]/30"
                 />
               ) : (
-                <div className="flex h-[72px] w-[72px] items-center justify-center rounded-xl bg-cyber-gradient text-2xl font-bold text-white">
+                <div className="flex h-[72px] w-[72px] items-center justify-center rounded-xl bg-primary text-2xl font-bold text-primary-foreground">
                   {Array.from(displayName)[0]?.toUpperCase()}
                 </div>
               )}
@@ -86,7 +86,7 @@ export function ProgressDashboard({ progress, dictionary, locale, displayName }:
 
             <div className="w-full max-w-xl space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold text-[#ea580c]">
+                <span className="font-semibold text-primary">
                   {progress.totalXp.toLocaleString('en-US')} {dictionary.academy.xp}
                 </span>
                 <span className="text-muted-foreground">
@@ -95,7 +95,7 @@ export function ProgressDashboard({ progress, dictionary, locale, displayName }:
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
                 <div
-                  className="h-full rounded-full bg-cyber-gradient transition-all duration-700"
+                  className="h-full rounded-full bg-primary transition-all duration-700"
                   style={{ width: `${Math.max(levelProgress.levelProgressPercentage, 3)}%` }}
                 />
               </div>
@@ -145,7 +145,7 @@ export function ProgressDashboard({ progress, dictionary, locale, displayName }:
         <ProgressStatCard label={labels.totalXp} value={progress.totalXp} icon={Zap} tone="primary" />
         <ProgressStatCard label={labels.currentLevel} value={progress.currentLevel} icon={Trophy} tone="yellow" />
         <ProgressStatCard label="Completed Lessons" value={progress.completedLessonsCount} icon={BookOpen} tone="green" />
-        <ProgressStatCard label="Completed Challenges" value={progress.completedChallengesCount} icon={CheckCircle2} tone="violet" />
+        <ProgressStatCard label={locale === 'ar' ? 'محاولات التحديات القديمة المعتمدة' : 'Approved Legacy Attempts'} value={progress.completedChallengesCount} icon={CheckCircle2} tone="violet" />
       </div>
 
       {/* Attempt Breakdown */}
@@ -190,7 +190,7 @@ export function ProgressDashboard({ progress, dictionary, locale, displayName }:
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <ClipboardCheck className="h-4 w-4 text-primary" />
-            Recent Attempts
+            {locale === 'ar' ? 'سجل محاولات التحديات القديمة' : 'Legacy Challenge Attempt History'}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -198,8 +198,8 @@ export function ProgressDashboard({ progress, dictionary, locale, displayName }:
             <div className="p-6">
               <EmptyState
                 icon={<ClipboardCheck className="h-6 w-6" />}
-                title="No attempts yet"
-                description="Complete a practical challenge and submit your attempt to see it here."
+                title={locale === 'ar' ? 'لا توجد محاولات مؤرشفة' : 'No archived attempts'}
+                description={locale === 'ar' ? 'تظهر هنا محاولات التحديات السابقة.' : 'Past challenge submissions appear here.'}
               />
             </div>
           ) : (

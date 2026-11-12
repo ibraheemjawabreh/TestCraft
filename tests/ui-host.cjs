@@ -9,7 +9,7 @@ const {simulate,initialState}=require('../src/lib/practical-challenges/simulator
 const {bugReportSchema}=require('../src/lib/validations/bug-report.ts')
 const bundle=contentBundleSchema.parse(JSON.parse(fs.readFileSync('content/pilot-bundle.json','utf8')))
 const ADMIN='00000000-0000-4000-8000-000000000001',USER='00000000-0000-4000-8000-000000000002'
-const migrations=fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20).sort()
+const migrations=fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20&&!n.endsWith('_assessment_studio.sql')).sort()
 let db
 const q=async(sql,args=[])=>(await db.query(sql,args)).rows
 const rpc=async(name,args)=>{const values=Object.values(args),params=Object.keys(args).map((k,i)=>k+'=> $'+(i+1)).join(',');return(await q('select public.'+name+'('+params+') result',values))[0].result}
@@ -143,7 +143,7 @@ async function dispatch(req,res){
   json({data:result});return
  }
  if(url.pathname==='/api/academy/lab'){
-  const c=(await q("select * from challenges where id=$1 and is_active and status='published'",[body.challenge_id]))[0]
+  const c=(await q("select id,practical_app_key from challenges where id=$1 and is_active and status='published'",[body.challenge_id]))[0]
   if(!c)throw Error('Challenge unavailable')
   const allowed=await rpc('curriculum_can_enter_lab',{p_challenge:c.id});if(!allowed)throw Error('Module locked')
   await actor(uid,'service_role')
@@ -195,7 +195,7 @@ async function dispatch(req,res){
  if(view==='review'){
   if(role!=='admin')throw Error('Administrator required')
   const attempt=(await q('select * from challenge_attempts order by created_at desc limit1'.replace('limit1','limit 1')))[0]
-  const challenge=(await q('select * from challenges where id=$1',[attempt.challenge_id]))[0]
+  const challenge=(await q('select id,base_xp_reward from challenges where id=$1',[attempt.challenge_id]))[0]
   fixture.review={attempt,challenge:{...challenge,title:'Controlled QA challenge'},tester:{username:'Fixture tester',total_xp:0,current_level:1},
    reports:(await rpc('curriculum_admin_review_details',{p_attempt:attempt.id})).reports,hiddenBugs:await q('select * from hidden_bugs where challenge_id=$1',[attempt.challenge_id])}
  }

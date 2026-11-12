@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { CheckCircle2, ArrowRight, Sword, Loader2 } from 'lucide-react'
+import { CheckCircle2, ArrowRight, ClipboardCheck, Loader2 } from 'lucide-react'
 import { actionCompleteLesson } from '@/lib/academy/actions/progress-actions'
 import type { Dictionary } from '@/i18n/types'
 import type { Locale } from '@/i18n/config'
@@ -11,7 +11,7 @@ interface LessonActionsProps {
   lessonId: string
   userId: string
   isCompleted: boolean
-  relatedChallengeId: string | null
+  assessmentModule: string | null
   nextLessonId: string | null
   nextLessonAvailable?: boolean
   nextModule?: boolean
@@ -24,7 +24,7 @@ export function LessonActions({
   lessonId,
   userId,
   isCompleted,
-  relatedChallengeId,
+  assessmentModule,
   nextLessonId,
   nextLessonAvailable = true,
   nextModule = false,
@@ -70,13 +70,13 @@ export function LessonActions({
           </div>
         )}
 
-        {relatedChallengeId && completed && (
+        {assessmentModule && (
           <Link prefetch={false}
-            href={`/${locale}/academy/challenges/${relatedChallengeId}`}
+            href={`/${locale}/academy/assessments/${assessmentModule}`}
             className="flex items-center justify-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-5 py-3 text-sm font-semibold text-primary transition-all hover:bg-primary/20"
           >
-            <Sword className="h-4 w-4" aria-hidden="true" />
-            {dictionary.learning.startChallenge}
+            <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+            {locale === 'ar' ? 'تقييم الوحدة' : 'Practice Module'}
           </Link>
         )}
 
@@ -94,12 +94,6 @@ export function LessonActions({
       {completed && !nextLessonId && <Link className="inline-block text-sm text-primary hover:underline" href={`/${locale}/academy${pathId ? '?path=' + pathId : ''}`}>{locale === 'ar' ? 'العودة إلى مسار التعلم' : 'Back to learning path'}</Link>}
       {completed && nextLessonId && !nextLessonAvailable && <p className="text-sm text-muted-foreground">{locale === 'ar' ? 'أكمل متطلبات الوحدة الحالية لفتح الوحدة التالية.' : 'Complete the current module requirements to unlock the next module.'}</p>}
 
-      {relatedChallengeId && (
-        <div className="rounded-xl border border-primary/15 bg-primary/5 p-5">
-          <p className="mb-1 text-sm font-medium text-foreground">{dictionary.learning.practiceWhatYouLearned}</p>
-          <p className="text-xs text-muted-foreground">{dictionary.learning.challengeAfterLesson}</p>
-        </div>
-      )}
     </div>
   )
 }

@@ -21,6 +21,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { ReportStatus } from '@/components/academy/challenges/report-status'
+import { safeReportEvidence } from '@/lib/academy/report-evidence'
 import type { Dictionary } from '@/i18n/types'
 import type { AttemptReviewData, ReportClassificationUpdate } from '@/lib/admin/attempt-review'
 import type { Locale } from '@/i18n/config'
@@ -189,7 +191,7 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
           </Badge>
           {isTerminal && (
             <span className="text-xs text-muted-foreground">
-              {dictionary.factory.reviewUI.reviewedHint}</span>
+              {locale === 'ar' ? 'حُفظ القرار النهائي لهذه المحاولة.' : 'The final decision for this attempt is saved.'}</span>
           )}
           {attempt.time_spent_seconds != null && (
             <span className="text-xs text-muted-foreground">
@@ -246,7 +248,7 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
                   <li key={bug.id}>
                     <button
                       type="button"
-                      disabled={attempt.xp_awarded}
+                      disabled={isTerminal || attempt.xp_awarded}
                       onClick={() => toggleBugFound(bug.id)}
                       className={`w-full flex items-center gap-3 rounded-lg border p-4 text-left transition-all duration-150
                         ${isChecked
@@ -310,7 +312,9 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
         {reports.length === 0 ? (
           <p className="text-sm text-muted-foreground">{dict.noSubmissions}</p>
         ) : (
-          reports.map((report, idx) => (
+          reports.map((report, idx) => {
+            const evidence = safeReportEvidence(report.evidence_url)
+            return (
             <Card key={report.id} className="bg-card/40 backdrop-blur-xl border-border/50">
               <CardContent className="p-5 space-y-3">
                 {/* Report Header */}
@@ -324,18 +328,19 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
                       {report.reported_severity}
                     </Badge>
                   </div>
+                  <ReportStatus status={report.status} locale={locale} />
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="text-sm">{dictionary.factory.reviewUI.classification}
-                    <select aria-label={locale === 'ar' ? 'تصنيف البلاغ' : 'Report classification'} className="w-full rounded-lg border bg-background p-2"
+                    <select aria-label={dictionary.factory.reviewUI.classification} disabled={isTerminal} className="w-full rounded-lg border bg-background p-2"
                       value={reportUpdates[report.id]?.adminClassification || 'not_a_bug'}
                       onChange={e => setReportUpdates(prev => ({...prev,[report.id]:{...prev[report.id],adminClassification:e.target.value as ReportClassificationUpdate['adminClassification']}}))}>
                       {['valid_bug','duplicate','not_a_bug','needs_improvement'].map(k => <option key={k} value={k}>{({valid_bug:dictionary.factory.reviewUI.valid,duplicate:dictionary.factory.reviewUI.duplicate,not_a_bug:dictionary.factory.reviewUI.notBug,needs_improvement:dictionary.factory.reviewUI.improve})[k]}</option>)}
                     </select>
                   </label>
                   <label className="text-sm">{dictionary.factory.reviewFeedback}
-                    <textarea aria-label={dictionary.factory.reviewFeedback} className="w-full rounded-lg border bg-background p-2"
+                    <textarea aria-label={dictionary.factory.reviewFeedback} readOnly={isTerminal} className="w-full rounded-lg border bg-background p-2"
                       value={reportUpdates[report.id]?.feedback || ''}
                       onChange={e => setReportUpdates(prev=>({...prev,[report.id]:{...prev[report.id],feedback:e.target.value}}))}/>
                   </label>
@@ -355,9 +360,12 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
                     <p className="whitespace-pre-wrap leading-relaxed text-xs">{report.actual_result}</p>
                   </div>
                 </div>
+                {report.environment && <p dir="auto" className="break-words text-sm">{dictionary.factory.lab.environment} · {report.environment}</p>}
+                {evidence && <a href={evidence} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">{dictionary.factory.lab.evidence}</a>}
               </CardContent>
             </Card>
-          ))
+            )
+          })
         )}
       </div>
 
@@ -377,6 +385,7 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
                     variant={decision === 'approved' ? 'default' : 'outline'}
                     size="sm"
                     className="gap-2"
+                    disabled={isTerminal}
                     onClick={() => handleDecisionChange('approved')}
                   >
                     <CheckCircle2 className="h-4 w-4" />
@@ -386,6 +395,7 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
                     variant={decision === 'rejected' ? 'destructive' : 'outline'}
                     size="sm"
                     className="gap-2"
+                    disabled={isTerminal}
                     onClick={() => handleDecisionChange('rejected')}
                   >
                     <XCircle className="h-4 w-4" />
@@ -400,6 +410,7 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
                   id="is-passed"
                   type="checkbox"
                   checked={isPassed}
+                  disabled={isTerminal}
                   onChange={(e) => setIsPassed(e.target.checked)}
                   className="h-4 w-4 rounded border-border accent-primary"
                 />
@@ -414,7 +425,10 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
             </div>
 
             {/* Auto XP Calculation Preview */}
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 space-y-4">
+            {isTerminal ? <div className="rounded-xl border border-primary/20 bg-primary/5 p-5">
+              <span className="font-semibold">{locale === 'ar' ? 'نقاط الخبرة الممنوحة' : 'XP awarded'}</span>
+              <p className="mt-2 text-xl font-bold text-primary">{attempt.awarded_xp ?? attempt.earned_xp ?? 0}</p>
+            </div> : <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 space-y-4">
               <div className="flex items-center gap-2 border-b border-primary/10 pb-3">
                 <Calculator className="h-5 w-5 text-primary" />
                 <h3 className="font-semibold text-primary">{dictionary.factory.reviewUI.preview}</h3>
@@ -446,7 +460,7 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
 
               <p className="text-xs text-muted-foreground italic">
                 {dictionary.factory.reviewUI.rewardHint}</p>
-            </div>
+            </div>}
           </div>
 
           {/* Admin Feedback */}
@@ -456,6 +470,7 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
               id="admin-feedback"
               rows={5}
               value={adminFeedback}
+              readOnly={isTerminal}
               onChange={(e) => setAdminFeedback(e.target.value)}
               placeholder={dictionary.factory.reviewUI.feedbackPlaceholder}
               className="resize-none"
@@ -473,7 +488,7 @@ export function ReviewForm({ attemptData, locale, dictionary }: ReviewFormProps)
           <div className="pt-2">
             <Button
               onClick={handleSave}
-              disabled={saving || !adminFeedback.trim()}
+              disabled={isTerminal || saving || !adminFeedback.trim()}
               className="gap-2"
             >
               {saving ? (

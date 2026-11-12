@@ -15,9 +15,12 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
+import { ReportStatus } from '@/components/academy/challenges/report-status'
+import { safeReportEvidence } from '@/lib/academy/report-evidence'
 
 import type { Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/types'
+import type { AttemptReviewData } from '@/lib/admin/attempt-review'
 import { fetchAttemptDetails, submitQuickReview } from '@/app/[locale]/admin/reviews/actions'
 
 interface QuickReviewDialogProps {
@@ -144,14 +147,17 @@ export function QuickReviewDialog({
             <div className="space-y-4">
               <h3 className="font-semibold">{t.submittedReports} ({data.reports.length})</h3>
               <div className="space-y-2">
-                {data.reports.map((report: any) => (
-                  <div key={report.id} className="flex justify-between items-center p-3 border rounded-lg">
-                    <span className="font-medium text-sm">{report.title}</span>
-                    <Badge variant={report.status === 'Pending' ? 'secondary' : 'outline'}>
-                      {report.status}
-                    </Badge>
+                {data.reports.map((report: AttemptReviewData['reports'][number]) => {
+                  const evidence = safeReportEvidence(report.evidence_url)
+                  return <div key={report.id} className="space-y-2 rounded-lg border p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-sm">{report.title}</span>
+                      <ReportStatus status={report.status} locale={locale} />
+                    </div>
+                    {report.environment && <p dir="auto" className="break-words text-sm">{report.environment}</p>}
+                    {evidence && <a href={evidence} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">{dictionary.factory.lab.evidence}</a>}
                   </div>
-                ))}
+                })}
                 {data.reports.length === 0 && <p className="text-sm text-muted-foreground">{t.noItems}</p>}
               </div>
             </div>

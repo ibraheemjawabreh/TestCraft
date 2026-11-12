@@ -8,6 +8,7 @@ const { PGlite } = require('@electric-sql/pglite')
 
 const url = 'http://127.0.0.1:3211'
 const key = 'testcraft-perf-fixture'
+const serviceKey = 'testcraft-perf-service'
 const uid = index => '00000000-0000-4000-8000-00000000000' + index
 const id = name => { const h = createHash('md5').update(name).digest('hex'); return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-') }
 const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -17,13 +18,15 @@ const relations = {
   learning_modules: { learning_paths: 'learning_path_id' },
   challenges: { learning_modules: 'module_id' },
   lesson_progress: { lessons: 'lesson_id' },
+  learning_path_progress: { learning_paths: 'learning_path_id' },
   module_progress: { learning_modules: 'module_id' },
-  challenge_attempts: { challenges: 'challenge_id' },
-  bug_reports: { challenges: 'challenge_id' },
+  challenge_attempts: { challenges: 'challenge_id', profiles: 'user_id' },
+  bug_reports: { challenges: 'challenge_id', challenge_attempts: 'attempt_id' },
   user_badges: { badges: 'badge_id' },
   ai_evaluations: { bug_reports: 'report_id' },
 }
-const tables = new Set([...Object.keys(relations), 'learning_paths','learning_path_progress','profiles','badges','activity_attempts'])
+const tables = new Set([...Object.keys(relations), 'learning_paths','profiles','badges','activity_attempts',
+  'challenge_progress','hidden_bugs','practical_lab_events','practical_lab_sessions'])
 const quoted = name => {
   if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw Error('Invalid fixture identifier: ' + name)
   return '"' + name + '"'
@@ -45,7 +48,7 @@ function readQuery(table, params, head) {
   function projection(fields, from, alias, prefix, nested) {
     return split(fields).flatMap(field => {
       if (field === '*' && !nested) return [alias + '.*']
-      const match = /^(?:(\w+):)?(\w+)(!inner)?\((.*)\)$/.exec(field)
+      const match = /^(?:(\w+):)?(\w+)(?:!(\w+))?\((.*)\)$/.exec(field)
       if (!match) return [nested ? "'" + quoted(field).slice(1,-1) + "'," + alias + '.' + quoted(field) : alias + '.' + quoted(field)]
       const [,as,name,inner,children] = match
       const output = as || name
@@ -69,7 +72,7 @@ function readQuery(table, params, head) {
       if (!fk) throw Error('Unsupported fixture relationship: ' + from + '.' + name)
       const ref = 'j' + joins.length
       aliases.set(path, ref)
-      joins.push((inner ? 'join' : 'left join') + ' public.' + quoted(name) + ' ' + ref + ' on ' + ref + '.id=' + alias + '.' + quoted(fk))
+      joins.push((inner === 'inner' ? 'join' : 'left join') + ' public.' + quoted(name) + ' ' + ref + ' on ' + ref + '.id=' + alias + '.' + quoted(fk))
       const child = projection(children, name, ref, path, true)
       if (!child.length) return []
       const value = 'case when ' + ref + '.id is not null then jsonb_build_object(' + child.join(',') + ') end'
@@ -82,7 +85,7 @@ function readQuery(table, params, head) {
   return {
     sql: 'select ' + select + ' from public.' + quoted(table) + ' t ' + joins.join(' ') + where +
       (!head ? sortSql(params,'t') : '') +
-      (!head ? ' limit ' + (Number(params.get('limit')) || 1000) : ''),
+      (!head ? ' limit ' + (Number(params.get('limit')) || 1000) + ' offset ' + (Number(params.get('offset')) || 0) : ''),
     args,
   }
 }
@@ -99,7 +102,7 @@ function filters(params, args, aliases = new Map([['','t']])) {
   const clauses = []
   const bind = value => { args.push(value); return '$' + args.length }
   for (const [name, value] of params) {
-    if (['select','order','limit','on_conflict'].includes(name)) continue
+    if (['select','order','limit','offset','on_conflict'].includes(name)) continue
     const path = name.split('.'), column = path.pop(), alias = aliases.get(path.join('.'))
     if (!alias) throw Error('Unsupported fixture filter ' + name)
     const field = alias + '.' + quoted(column)
@@ -117,8 +120,9 @@ function filters(params, args, aliases = new Map([['','t']])) {
 async function main() {
   const pg = new PGlite({ initialMemory: 128*1024*1024 })
   for (const file of ['tests/fixtures/database.sql','tests/fixtures/curriculum-deletion-progress.sql',
-    ...fs.readdirSync('supabase/migrations').filter(n => Number(n.slice(0,3)) >= 20).sort().map(n => 'supabase/migrations/' + n),
-    'tests/fixtures/student-perf.sql', 'tests/fixtures/student-account.sql']) {
+    ...fs.readdirSync('supabase/migrations').filter(n => Number(n.slice(0,3)) >= 20 &&
+      !(process.env.TESTCRAFT_PHASE4_BASELINE === '1' && n.endsWith('_challenge_report_hub.sql'))).sort().map(n => 'supabase/migrations/' + n),
+    'tests/fixtures/student-perf.sql', 'tests/fixtures/student-account.sql', 'tests/fixtures/student-challenge-hub.sql']) {
     await pg.exec(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''))
   }
   const events = []
@@ -175,7 +179,14 @@ async function main() {
         return send(200,rows[0])
       }
       if (u.pathname === '/__meta') return send(200,{ latency, path:id('path1'), otherPath:id('path2'), lesson:id('lesson1-1-2'), next:id('lesson1-1-3'), fresh:id('lesson1-1-7'), existing:id('lesson1-1-1'), locked:id('lesson1-2-1'), last:id('lesson1-1-12'), firstStart:id('lesson2-1-1') })
-      if (req.headers.apikey !== key) return send(401,{message:'Invalid fixture key'})
+      if (u.pathname === '/__challenge') {
+        const challenge=id('challenge3-4'), userId=uid(Number(u.searchParams.get('user')||2))
+        const attempts=await pg.query('select id,status,admin_feedback,awarded_xp from challenge_attempts where challenge_id=$1 and user_id=$2 order by created_at',[challenge,userId])
+        const reports=await pg.query('select id,attempt_id,title,status,admin_feedback from bug_reports where challenge_id=$1 and user_id=$2 order by created_at',[challenge,userId])
+        return send(200,{challenge,attempts:attempts.rows,reports:reports.rows,otherReport:id('other-hub-report'),orphan:id('orphan-hub-report')})
+      }
+      const service = req.headers.apikey === serviceKey && req.headers.authorization === 'Bearer '+serviceKey
+      if (req.headers.apikey !== key && !service) return send(401,{message:'Invalid fixture key'})
       const token = req.headers.authorization?.slice(7)
       const user = users.get(token)
       await delay(latency)
@@ -195,7 +206,7 @@ async function main() {
         return send(200,await session(4))
       }
       const publicCatalog = u.pathname === '/rest/v1/rpc/curriculum_public_catalog' && method === 'POST'
-      if (!user && !publicCatalog) return send(401,{message:'Invalid fixture session'})
+      if (!user && !publicCatalog && !service) return send(401,{message:'Invalid fixture session'})
       if (u.pathname === '/auth/v1/user' && method === 'GET') return send(200,user)
       if (u.pathname === '/auth/v1/user' && method === 'PUT') {
         const input = await readBody(req)
@@ -214,15 +225,19 @@ async function main() {
       if (method === 'POST' || method === 'PATCH') body = await readBody(req)
       const rpc = pieces[2] === 'rpc', table = pieces[2]
       if (rpc) {
-        if (!pieces[3]?.startsWith('curriculum_')) throw Error('Unsupported fixture RPC')
+        if (!pieces[3]?.startsWith('curriculum_') && !['practical_lab_commit','assessment_studio'].includes(pieces[3])) throw Error('Unsupported fixture RPC')
+        if (method === 'GET' || method === 'HEAD') body = Object.fromEntries(u.searchParams)
         const names = Object.keys(body)
-        args = Object.values(body).map(value => value && typeof value === 'object' ? JSON.stringify(value) : value)
+        args = Object.entries(body).map(([name,value]) => {
+          if (name === 'p_found' && Array.isArray(value)) return value
+          return value && typeof value === 'object' ? JSON.stringify(value) : value
+        })
         sql = 'select public.' + quoted(pieces[3]) + '(' + names.map((name,i) => quoted(name) + '=>$' + (i+1)).join(',') + ') as result'
       } else {
         if (!tables.has(table)) throw Error('Unsupported fixture table ' + table)
         if (method === 'GET' || method === 'HEAD') ({sql,args} = readQuery(table,u.searchParams,method==='HEAD'))
         else {
-          if (!['lesson_progress','module_progress','learning_path_progress','profiles'].includes(table)) throw Error('Unsupported fixture write')
+          if (!['lesson_progress','module_progress','learning_path_progress','profiles','challenge_attempts','challenge_progress','bug_reports'].includes(table)) throw Error('Unsupported fixture write')
           const names = Object.keys(body).map(quoted)
           args = Object.values(body)
           const conflict = u.searchParams.get('on_conflict')
@@ -240,13 +255,13 @@ async function main() {
         }
       }
       const result = await pg.transaction(async tx => {
-        await tx.exec(user ? 'set local role authenticated' : 'set local role anon')
+        await tx.exec(service ? 'set local role service_role' : user ? 'set local role authenticated' : 'set local role anon')
         await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[user?.id ?? ''])
         const t = performance.now()
         try { return await tx.query(sql,args) } finally { sqlMs = performance.now()-t }
       })
       rows = result.rows.length
-      if (rpc) return send(200,result.rows[0].result)
+      if (rpc) return send(200,method === 'HEAD' ? undefined : result.rows[0].result)
       if (method === 'HEAD') return send(200,undefined,{'Content-Range':'*/'+result.rows[0].count})
       if (method !== 'GET' && !req.headers.prefer?.includes('return=representation')) return send(204)
       if (req.headers.accept?.includes('vnd.pgrst.object')) return result.rows.length === 1 ? send(200,result.rows[0]) : send(406,{code:'PGRST116',details:'The result contains '+result.rows.length+' rows',message:'Single row expected'})

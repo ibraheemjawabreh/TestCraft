@@ -56,7 +56,7 @@ export async function markLessonInProgress(
 export async function completeLessonAndSync(
   userId: string,
   lessonId: string
-): Promise<Result<{ moduleCompleted: boolean; challengeUnlocked: boolean }>> {
+): Promise<Result<{ moduleCompleted: boolean }>> {
   try {
     const supabase = await createClient()
     const now = new Date().toISOString()
@@ -89,30 +89,24 @@ export async function completeLessonAndSync(
     // The verified client can call the same atomic reward RPC directly. The
     // module reads need the saved lesson, but do not depend on the XP result.
     const moduleId = lesson.module_id
-    const [reward, moduleTotals, moduleChallenge] = await Promise.all([
+    const [reward, moduleTotals] = await Promise.all([
       supabase.rpc('curriculum_award_lesson', { p_lesson: lessonId }),
       moduleId ? supabase.rpc('curriculum_module_completion', { p_module: moduleId }) : null,
-      moduleId ? supabase.from('challenges').select('id').eq('module_id', moduleId).eq('is_active', true).maybeSingle() : null,
     ])
     if (reward.error) throw new Error(reward.error.message)
 
-    if (!moduleId || !moduleTotals || !moduleChallenge) {
+    if (!moduleId || !moduleTotals) {
       await syncLearningPathProgress(userId, lesson.learning_path_id, supabase)
-      return { data: { moduleCompleted: false, challengeUnlocked: false }, error: null }
+      return { data: { moduleCompleted: false }, error: null }
     }
 
     // Draft rows are hidden by learner RLS; aggregate counters come from SQL.
-    if (moduleTotals.error || moduleChallenge.error) return { data: null, error: 'Failed to check module completion.' }
+    if (moduleTotals.error) return { data: null, error: 'Failed to check module completion.' }
     const totalCount = Number(moduleTotals.data.total)
     const completedCount = Number(moduleTotals.data.completed)
     const allCompleted = moduleTotals.data.ready === true
     const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
-    const challenge = moduleChallenge.data
-    const challengeUnlocked = allCompleted && !!challenge
-
-    const moduleStatus = allCompleted
-      ? (challenge ? 'in_progress' : 'completed')
-      : 'in_progress'
+    const moduleStatus = allCompleted ? 'completed' : 'in_progress'
 
     // Persist module counters before returning an unlock state.
     const moduleProgressWrite = supabase.from('module_progress').upsert(
@@ -123,7 +117,7 @@ export async function completeLessonAndSync(
         completion_percentage: pct,
         completed_lessons: completedCount,
         total_lessons: totalCount,
-        completed_at: allCompleted && !challenge ? now : null,
+        completed_at: allCompleted ? now : null,
       },
       { onConflict: 'user_id,module_id', ignoreDuplicates: false }
     )
@@ -133,7 +127,7 @@ export async function completeLessonAndSync(
     await syncLearningPathProgress(userId, lesson.learning_path_id, supabase)
 
     return {
-      data: { moduleCompleted: allCompleted && !challenge, challengeUnlocked },
+      data: { moduleCompleted: allCompleted },
       error: null,
     }
   } catch (err) {
@@ -298,7 +292,7 @@ export async function syncLearningPathProgress(
  * Rule:
  *   - Module 1 (sort_order <= 1): always available.
  *   - Module N: unlocked only when the previous module is FULLY completed:
- *       all published lessons completed + challenge passed (or no challenge).
+ *       all published lessons completed.
  */
 export async function getModuleAccessStatus(
   userId: string,

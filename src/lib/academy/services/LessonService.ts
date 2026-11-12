@@ -21,7 +21,6 @@ export interface TesterLessonFull {
   is_completed: boolean
   is_locked: boolean
   lock_reason: string
-  related_challenge_id: string | null
 }
 
 interface LessonNavigation {
@@ -30,6 +29,7 @@ interface LessonNavigation {
   completed: number
   total: number
   position: number | null
+  assessment?: boolean
 }
 
 interface LessonPageData {
@@ -69,21 +69,6 @@ export async function getLessonWithModuleGate(
       if (gateError || !allowed) return { data: null, error: 'module_locked' }
     }
 
-    async function findChallenge() {
-      let isLastInModule = !lesson.module_id ||
-        (navigation.data?.position != null && navigation.data.next?.module_id !== lesson.module_id)
-      if (lesson.module_id && navigation.data?.position == null) {
-        const { data: lastLesson } = await db.from('lessons').select('id')
-          .eq('module_id', lesson.module_id).eq('is_published', true)
-          .order('sort_order', { ascending: false }).order('slug', { ascending: false }).limit(1).maybeSingle()
-        isLastInModule = lastLesson?.id === lesson.id
-      }
-      if (!isLastInModule) return null
-      const query = db.from('challenges').select('id').eq('is_active', true)
-      const { data } = await (lesson.module_id ? query.eq('module_id', lesson.module_id) : query.eq('lesson_id', lesson.id)).maybeSingle()
-      return data?.id ?? null
-    }
-
     async function readContent() {
       const localized = (lesson as Record<string, unknown>)[contentField]
       if (typeof localized === 'string' && localized.trim()) return localized
@@ -92,7 +77,7 @@ export async function getLessonWithModuleGate(
       return data ? getLocalizedContent(data, 'content', locale) : ''
     }
 
-    const [challengeId, content] = await Promise.all([findChallenge(), readContent()])
+    const content = await readContent()
     const moduleData = Array.isArray(lesson.learning_modules) ? lesson.learning_modules[0] : lesson.learning_modules
     const progress = progressResult.data
     return {
@@ -115,7 +100,6 @@ export async function getLessonWithModuleGate(
           is_completed: !!progress?.completed_at,
           is_locked: false,
           lock_reason: 'unlocked',
-          related_challenge_id: challengeId,
         },
       },
       error: null,

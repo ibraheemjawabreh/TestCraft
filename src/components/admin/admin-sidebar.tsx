@@ -43,12 +43,14 @@ export function AdminSidebar({ dictionary, locale }: AdminSidebarProps) {
 
   const navItems = [
     { name: nav.dashboard, href: `/${locale}/admin`, icon: LayoutDashboard, exact: true },
+    { name: locale === 'ar' ? 'مراجعات التقييمات' : 'Assessment Reviews', href: `/${locale}/admin/assessment-reviews`, icon: ClipboardCheck, exact: false },
     { name: nav.reviews, href: `/${locale}/admin/reviews`, icon: ClipboardCheck, exact: false },
     { name: nav.curriculum || 'Curriculum', href: `/${locale}/admin/curriculum`, icon: BookOpen, exact: false },
     { name: locale === 'ar' ? 'الدروس' : 'Lessons', href: `/${locale}/admin/lessons`, icon: GraduationCap, exact: false },
     { name: nav.users, href: `/${locale}/admin/users`, icon: Users, exact: false },
     // Labs is intentionally hidden from sidebar — route still exists for legacy data access.
     // { name: nav.labs || 'Labs', href: `/${locale}/admin/labs`, icon: Beaker, exact: false },
+    { name: locale === 'ar' ? 'أرشيف التحديات القديمة' : 'Legacy Challenges', href: `/${locale}/admin/challenges`, icon: BookOpen, exact: false },
     { name: nav.analytics, href: `/${locale}/admin/analytics`, icon: BarChart3, exact: false },
     { name: nav.settings, href: `/${locale}/admin/settings`, icon: Settings, exact: false },
   ]

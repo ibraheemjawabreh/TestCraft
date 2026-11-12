@@ -1,3 +1,4 @@
+import { getAdminChallengeById } from './challenges'
 import 'server-only'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { createClient } from '@/lib/supabase/server'
@@ -70,7 +71,7 @@ export async function createPracticalChallenge(input: PracticalChallengeFormValu
       workflow_type: 'practical',
       status: input.is_active ? 'published' : 'draft',
     })
-    .select()
+    .select('id')
     .single()
 
   if (challengeError) {
@@ -101,7 +102,7 @@ export async function createPracticalChallenge(input: PracticalChallengeFormValu
     }
   }
 
-  return { data: challenge as unknown as Challenge, error: null }
+  return getAdminChallengeById(challenge.id)
 }
 
 export async function updatePracticalChallenge(id: string, input: PracticalChallengeFormValues): Promise<DataResult<Challenge>> {
@@ -152,7 +153,7 @@ export async function updatePracticalChallenge(id: string, input: PracticalChall
       status: input.is_active ? 'published' : 'draft',
     })
     .eq('id', id)
-    .select()
+    .select('id')
     .single()
 
   if (challengeError) {
@@ -163,5 +164,5 @@ export async function updatePracticalChallenge(id: string, input: PracticalChall
   const { error: syncError } = await supabase.rpc('curriculum_sync_bugs', { p_challenge: id, p_bugs: input.embedded_bugs || [] })
   if (syncError) return { data: null, error: syncError.message }
 
-  return { data: challenge as unknown as Challenge, error: null }
+  return getAdminChallengeById(challenge.id)
 }

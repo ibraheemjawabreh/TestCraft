@@ -95,7 +95,7 @@ export async function getAdminDashboardOverview(): Promise<AdminDashboardResult>
     supabase.from('learning_paths').select('*', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('learning_modules').select('*', { count: 'exact', head: true }).eq('is_published', true),
     supabase.from('lessons').select('*', { count: 'exact', head: true }).eq('is_published', true),
-    supabase.from('challenges').select('*', { count: 'exact', head: true }).eq('is_active', true),
+    supabase.from('challenges').select('id', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'tester'),
     supabase.from('challenge_attempts').select('*', { count: 'exact', head: true }).in('status', ['submitted', 'reviewing']),
     supabase.from('challenge_attempts').select('*', { count: 'exact', head: true }).eq('status', 'approved'),

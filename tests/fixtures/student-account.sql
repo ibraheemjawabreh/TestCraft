@@ -41,7 +41,7 @@ for each row execute function public.fixture_profile_identity_guard();
 
 alter table public.badges add column description_ar text;
 alter table public.bug_reports add column lab_template_id uuid;
-grant select on public.bug_reports to authenticated;
+grant select(lab_template_id) on public.bug_reports to authenticated;
 update public.bug_reports set reported_severity='Low' where reported_severity is null;
 update public.badges set name='First lesson completed', name_ar='إكمال أول درس',
   description='Awarded for finishing your first lesson.', description_ar='تُمنح عند إكمال درسك الأول.'
@@ -49,3 +49,7 @@ where badge_key='first_lesson_completed';
 update public.badges set name='First bug report', name_ar='أول تقرير خطأ',
   description='Awarded for submitting your first bug report.', description_ar='تُمنح عند إرسال تقرير الخطأ الأول.'
 where badge_key='first_bug_report';
+
+insert into public.learning_path_progress(user_id,learning_path_id,completion_percentage,last_activity_at)
+values('00000000-0000-4000-8000-000000000002',md5('path1')::uuid,25,now())
+on conflict(user_id,learning_path_id) do nothing;

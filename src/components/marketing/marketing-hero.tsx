@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, BookOpen, FlaskConical, Play, Route } from 'lucide-react'
+import { ArrowRight, BookOpen, FlaskConical, LogIn, Route } from 'lucide-react'
 import type { Locale } from '@/i18n/config'
 import { marketingCopy } from './copy'
 import { TestRunDemo } from './test-run-demo'
@@ -17,8 +17,8 @@ export function MarketingHero({ locale }: { locale: Locale }) {
           <h1 id="hero-heading">{t.heroLine}<span>{t.heroAccent}</span></h1>
           <p className={s.lead}>{t.heroBody}</p>
           <div className={s.actions}>
-            <Link className={s.primary} href={prefix + '/learning-paths'}>{t.explore}<ArrowRight className={s.directional} size={18} aria-hidden="true" /></Link>
-            <a className={s.secondary} href={prefix + '/learn'}><Play size={16} aria-hidden="true" />{t.continue}</a>
+            <Link className={s.primary} href={prefix + '/register'}>{t.signup}<ArrowRight className={s.directional} size={18} aria-hidden="true" /></Link>
+            <Link className={s.secondary} href={prefix + '/login'}><LogIn className={s.directional} size={16} aria-hidden="true" />{t.login}</Link>
           </div>
           <ul className={s.skills}>
             {t.skills.map((skill, i) => { const Icon = icons[i]; return <li key={skill}><Icon size={15} aria-hidden="true" />{skill}</li> })}

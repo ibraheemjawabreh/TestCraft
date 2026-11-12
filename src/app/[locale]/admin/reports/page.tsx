@@ -1,5 +1,6 @@
 import { resolveLocale } from '@/lib/locale'
-import { Badge } from '@/components/ui/badge'
+import Link from 'next/link'
+import { ReportStatus } from '@/components/academy/challenges/report-status'
 import {
   Table,
   TableBody,
@@ -21,6 +22,7 @@ interface ReportReviewRow {
   createdAt: string | null
   username: string | null
   challengeTitle: string | null
+  reviewHref: string | null
   aiScore: number | null
   earnedXp: number | null
 }
@@ -42,7 +44,7 @@ export default async function AdminReportsReviewPage({
 
   const { data: reports } = await supabase
     .from('bug_reports')
-    .select('id, title, status, reported_severity, created_at, user_id, challenge_id')
+    .select('id, title, status, reported_severity, created_at, user_id, challenge_id, attempt_id')
     .order('created_at', { ascending: false, nullsFirst: false })
     .limit(50)
 
@@ -84,6 +86,8 @@ export default async function AdminReportsReviewPage({
       createdAt: report.created_at,
       username: report.user_id ? usernamesById.get(report.user_id) ?? null : null,
       challengeTitle: report.challenge_id ? challengeTitlesById.get(report.challenge_id) ?? null : null,
+      reviewHref: report.challenge_id && report.attempt_id
+        ? `/${locale}/admin/challenges/${report.challenge_id}/submissions/${report.attempt_id}` : null,
       aiScore: evaluation?.ai_score ?? null,
       earnedXp: evaluation?.earned_xp ?? null,
     }
@@ -120,11 +124,13 @@ export default async function AdminReportsReviewPage({
             <TableBody>
               {rows.map((report) => (
                 <TableRow key={report.id}>
-                  <TableCell className="font-medium">{report.title}</TableCell>
+                  <TableCell className="font-medium">{report.reviewHref
+                    ? <Link href={report.reviewHref} prefetch={false} className="text-primary hover:underline">{report.title}</Link>
+                    : report.title}</TableCell>
                   <TableCell>{report.username ?? dictionary.admin.dashboard.noData}</TableCell>
                   <TableCell>{report.challengeTitle ?? dictionary.admin.dashboard.noData}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{report.status ?? dictionary.admin.dashboard.noData}</Badge>
+                    <ReportStatus status={report.status} locale={locale} />
                   </TableCell>
                   <TableCell>{report.severity}</TableCell>
                   <TableCell>{report.aiScore ?? dictionary.admin.dashboard.noData}</TableCell>

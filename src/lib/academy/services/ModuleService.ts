@@ -20,13 +20,6 @@ export interface LessonWithProgress {
   is_completed: boolean
 }
 
-export interface ModuleChallengeStatus {
-  id: string
-  title: string
-  status: 'locked' | 'available' | 'in_progress' | 'submitted' | 'approved' | 'rejected' | 'completed'
-  attemptId: string | null
-}
-
 export interface ModuleWithProgress {
   id: string
   learning_path_id: string
@@ -40,7 +33,7 @@ export interface ModuleWithProgress {
   completed_lessons: number
   total_lessons: number
   lessons: LessonWithProgress[]
-  challenge: ModuleChallengeStatus | null
+  assessment: boolean
 }
 
 export interface LearningPathWithModules {
@@ -83,7 +76,7 @@ export async function getLearningPathWithProgress(
         .then(({ data, error }) => data && !error ? localizePath(data, locale) : null)
 
     // Batch fetch all required data in parallel
-    const [path, modulesResult, lessonsResult, challengesResult,
+    const [path, modulesResult, lessonsResult,
            modProgressResult, lessonProgressResult, accessResult] = await Promise.all([
       pathPromise,
       supabase.from('learning_modules')
@@ -96,19 +89,6 @@ export async function getLearningPathWithProgress(
         .eq('learning_path_id', pathId)
         .eq('is_published', true)
         .order('sort_order', { ascending: true }).order('slug'),
-      supabase.from('challenges')
-        .select('id,title_en,title_ar,module_id,learning_modules!inner(),latest:challenge_attempts(id,status,is_passed),passed:challenge_attempts(id,status,is_passed)')
-        .eq('is_active', true)
-        .eq('learning_modules.learning_path_id', pathId)
-        .eq('learning_modules.is_published', true)
-        .eq('latest.user_id', userId)
-        .order('created_at', { referencedTable: 'latest', ascending: false })
-        .limit(1, { referencedTable: 'latest' })
-        .eq('passed.user_id', userId)
-        .eq('passed.is_passed', true)
-        // Preserve the prior selection of the oldest successful attempt.
-        .order('created_at', { referencedTable: 'passed', ascending: true })
-        .limit(1, { referencedTable: 'passed' }),
       supabase.from('module_progress')
         .select('module_id,status,learning_modules!inner()')
         .eq('user_id', userId)
@@ -126,21 +106,16 @@ export async function getLearningPathWithProgress(
       return { data: null, error: 'Learning path not found.' }
     }
 
-    if ([modulesResult, lessonsResult, challengesResult, modProgressResult, lessonProgressResult].some(result => result.error)) {
+    if ([modulesResult, lessonsResult, modProgressResult, lessonProgressResult].some(result => result.error)) {
       return { data: null, error: 'Failed to load learning path.' }
     }
     const modules = modulesResult.data ?? []
     const lessons = lessonsResult.data ?? []
-    const challenges = challengesResult.data ?? []
     const modProgress = modProgressResult.data ?? []
     const lessonProgress = lessonProgressResult.data ?? []
     // Build lookup maps for O(1) access
     const modProgressMap = new Map(modProgress.map(mp => [mp.module_id, mp]))
     const lessonProgressMap = new Map(lessonProgress.map(lp => [lp.lesson_id, lp]))
-    const challengesByModule = new Map<string, typeof challenges[0]>()
-    for (const ch of challenges) {
-      if (ch.module_id) challengesByModule.set(ch.module_id, ch)
-    }
     const lessonsByModule = new Map<string, typeof lessons>()
     for (const lesson of lessons) {
       if (!lesson.module_id) continue
@@ -152,7 +127,7 @@ export async function getLearningPathWithProgress(
     // If the RPC doesn't exist yet (migration 034 not applied), fall back to open access
     // so the page renders instead of showing a generic error. Apply the educational engine
     // migrations (supabase/apply_educational_engine_migrations.sql) to enable proper gates.
-    let access: Map<string, { allowed: boolean; ready: boolean }>
+    let access: Map<string, { allowed: boolean; ready: boolean; assessment?: boolean }>
     if (accessResult.error) {
       const isSchemaError = /function.*curriculum_path_status.*does not exist|could not find.*schema cache|PGRST/i.test(
         accessResult.error.message ?? ''
@@ -169,15 +144,14 @@ export async function getLearningPathWithProgress(
         modules.map((m) => [m.id, { allowed: true, ready: false }])
       )
     } else {
-      access = new Map<string, { allowed: boolean; ready: boolean }>(
-        (accessResult.data ?? []).map((m: { id: string; allowed: boolean; ready: boolean }) => [m.id, m])
+      access = new Map<string, { allowed: boolean; ready: boolean; assessment?: boolean }>(
+        (accessResult.data ?? []).map((m: { id: string; allowed: boolean; ready: boolean; assessment?: boolean }) => [m.id, m])
       )
     }
     // Use authoritative gates; student RLS intentionally hides draft lesson rows.
     const enrichedModules: ModuleWithProgress[] = modules.map((mod) => {
       const mp = modProgressMap.get(mod.id)
       const moduleLessons = lessonsByModule.get(mod.id) ?? []
-      const moduleChallenge = challengesByModule.get(mod.id) ?? null
 
       // Determine lesson statuses
       const enrichedLessons: LessonWithProgress[] = moduleLessons.map(lesson => {
@@ -204,52 +178,7 @@ export async function getLearningPathWithProgress(
       // Is this module accessible at all?
       const isModuleUnlocked = access.get(mod.id)?.allowed === true
 
-      // Determine challenge status for this module
-      let challengeStatus: ModuleChallengeStatus | null = null
-      if (moduleChallenge) {
-        const attempt = moduleChallenge.passed?.[0] ?? moduleChallenge.latest?.[0]
-        let cStatus: ModuleChallengeStatus['status']
-
-        if (!isModuleUnlocked) {
-          // Module is locked → challenge is also locked
-          cStatus = 'locked'
-        } else if (attempt?.is_passed) {
-          cStatus = 'completed'
-        } else if (attempt?.status === 'approved') {
-          // approved but not yet flagged is_passed — treat as completed
-          cStatus = 'completed'
-        } else if (attempt?.status === 'reviewing') {
-          cStatus = 'submitted'
-        } else if (attempt?.status === 'submitted') {
-          cStatus = 'submitted'
-        } else if (attempt?.status === 'rejected') {
-          cStatus = 'rejected'
-        } else if (attempt?.status === 'started') {
-          cStatus = 'in_progress'
-        } else if (allLessonsCompleted) {
-          // All lessons done → challenge is now available to attempt
-          cStatus = 'available'
-        } else {
-          // Lessons not yet done → challenge is locked
-          cStatus = 'locked'
-        }
-
-        challengeStatus = {
-          id: moduleChallenge.id,
-          title: getLocalizedContent(moduleChallenge, 'title', locale),
-          status: cStatus,
-          attemptId: attempt?.id ?? null,
-        }
-      }
-
-      // A module is "fully completed" when:
-      //   - all lessons are done AND challenge passed/completed (or no challenge)
-      //   - OR the module_progress in DB already says 'completed' (self-healing for old data)
-      const challengePassed =
-        !moduleChallenge ||
-        challengeStatus?.status === 'completed'
-
-      const isModuleFullyCompleted = allLessonsCompleted && challengePassed
+      const isModuleFullyCompleted = allLessonsCompleted
 
       // Determine module display status
       let moduleStatus: ModuleStatus = 'locked'
@@ -280,7 +209,7 @@ export async function getLearningPathWithProgress(
         completed_lessons: completedLessons,
         total_lessons: totalLessons,
         lessons: enrichedLessons,
-        challenge: challengeStatus,
+        assessment: access.get(mod.id)?.assessment === true,
       }
     })
 

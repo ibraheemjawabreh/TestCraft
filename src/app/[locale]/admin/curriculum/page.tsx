@@ -5,7 +5,8 @@ import { getDictionary } from '@/i18n/get-dictionary'
 import { getCurriculumTree } from '@/lib/admin/curriculum'
 import { CurriculumWorkspace } from '@/components/admin/curriculum/curriculum-workspace'
 import { CurriculumSetupNotice } from '@/components/admin/curriculum/curriculum-setup-notice'
-import type { Locale } from '@/i18n/config'
+import Link from 'next/link'
+import { assessmentCall } from '@/lib/assessments/data'
 
 export default async function CurriculumPage({
   params,
@@ -15,9 +16,10 @@ export default async function CurriculumPage({
   const { locale: routeLocale } = await params
   const locale = resolveLocale(routeLocale)
 
-  await requireAdmin(locale)
-  const dictionary = await getDictionary(locale)
-  const { data, error } = await getCurriculumTree()
+  const { user } = await requireAdmin(locale)
+  const [dictionary, { data, error }, coverage] = await Promise.all([
+    getDictionary(locale), getCurriculumTree(), assessmentCall<string[]>(user.id, 'coverage').catch(() => null),
+  ])
 
   if (error || !data) {
     return (
@@ -40,6 +42,9 @@ export default async function CurriculumPage({
         </p>
       </div>
 
+      <Link className="text-sm font-semibold text-primary underline" href={`/${locale}/admin/assessment-reviews`} prefetch={false}>
+        {locale === 'ar' ? 'مراجعات التقييمات' : 'Assessment Reviews'}
+      </Link>
       {data.requiresMigration && <CurriculumSetupNotice locale={locale} />}
       <ImportCurriculum locale={locale} ready={!data.requiresMigration} />
 
@@ -49,6 +54,7 @@ export default async function CurriculumPage({
         dictionary={dictionary}
         locale={locale}
         readOnly={data.requiresMigration}
+        needsAssessmentReview={coverage?.data ?? []}
       />
     </div>
   )

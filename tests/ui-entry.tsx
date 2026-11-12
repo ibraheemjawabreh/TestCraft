@@ -31,8 +31,8 @@ function App(){
   {f.view==='practice'&&<LessonPracticeEditor lessonId={f.lesson.id} initial={f.practice} updatedAt={f.lesson.updated_at} published={f.lesson.is_published} locale={locale} dictionary={dictionary}/>}
   {f.view==='lesson'&&<><LessonViewer lesson={f.lesson} dictionary={dictionary} locale={locale}/><LessonActivities lessonId={f.lesson.id} dictionary={dictionary} locale={locale}/></>}
   {f.view==='lab'&&<><PracticalAppRenderer appKey={f.app} challengeId={f.challenge.id} config={{validEmail:'qa.tester@testcraft.dev',validPassword:'Test@12345'}} dictionary={dictionary} locale={locale}/>
-   <BugReportForm challengeId={f.challenge.id} labTemplateId={null} dictionary={dictionary}/>
-   <MyChallengeReports reports={f.reports} locale={locale} dictionary={dictionary}/></>}
+   <BugReportForm challengeId={f.challenge.id} locale={locale} dictionary={dictionary}/>
+   <MyChallengeReports reports={f.reports} locale={locale} base={'/' + locale + '/academy/challenges/' + f.challenge.id}/></>}
   {f.view==='review'&&<ReviewForm attemptData={f.review} dictionary={dictionary} locale={locale}/>}
  </main>
 }
