@@ -10,7 +10,11 @@ export async function actionCompleteLesson(
 ) {
   // The service verifies userId against the authenticated session before any write.
   const result = await completeLessonAndSync(userId, lessonId)
-  if (!result.error) revalidatePath(`/${locale}/academy/lessons/${lessonId}`)
+  if (!result.error) {
+    revalidatePath(`/${locale}/academy`, 'layout')
+    revalidatePath(`/${locale}/learning-paths`, 'layout')
+    revalidatePath(`/${locale}/profile`)
+  }
   return result
 }
 

@@ -4,6 +4,7 @@ import {
   Circle, Zap, Trophy, Clock, PlayCircle
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { ModuleAssessmentCard } from '@/components/assessments/module-assessment-card'
 import type { Dictionary } from '@/i18n/types'
 import type { Locale } from '@/i18n/config'
 import type { LearningPathWithModules, ModuleWithProgress, LessonWithProgress } from '@/lib/academy/services/ModuleService'
@@ -145,15 +146,11 @@ function ModuleCard({ mod, locale }: {
           {mod.lessons.map(lesson => (
             <LessonRow key={lesson.id} lesson={lesson} locale={locale} isModuleLocked={false} />
           ))}
-          {mod.assessment && (
-            <Link href={`/${locale}/academy/assessments/${mod.id}`} prefetch={false}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 px-4 text-sm font-semibold text-primary hover:bg-primary/10">
-              <BookOpen size={16} aria-hidden="true" />{locale === 'ar' ? 'تقييم الوحدة' : 'Practice Module'}
-            </Link>
-          )}
+
         </div>
       )}
 
+      {mod.assessmentInfo && <div className="px-4 pb-4"><ModuleAssessmentCard assessment={mod.assessmentInfo} locale={locale} /></div>}
       {/* Locked placeholder */}
       {locked && (
         <div className="px-6 pb-4 pt-1">

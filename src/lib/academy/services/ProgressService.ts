@@ -53,87 +53,15 @@ export async function markLessonInProgress(
 /**
  * Mark a lesson as completed. Triggers module progress sync.
  */
-export async function completeLessonAndSync(
-  userId: string,
-  lessonId: string
-): Promise<Result<{ moduleCompleted: boolean }>> {
+export async function completeLessonAndSync(userId: string, lessonId: string): Promise<Result<{ moduleCompleted: boolean }>> {
   try {
-    const supabase = await createClient()
-    const now = new Date().toISOString()
-
-    const { data: { user } } = await supabase.auth.getUser()
+    const db = await createClient()
+    const { data: { user } } = await db.auth.getUser()
     if (!user || user.id !== userId) return { data: null, error: 'Unauthorized' }
-    const { data: lesson, error: accessError } = await supabase.from('lessons')
-      .select('module_id,learning_path_id').eq('id',lessonId).eq('is_published',true).single()
-    if (accessError || !lesson) return { data: null, error: 'Lesson unavailable' }
-    if (lesson.module_id) {
-      const { data: allowed, error: gateError } = await supabase.rpc('curriculum_can_read_lesson', { p_lesson:lessonId })
-      if (gateError || !allowed) return { data: null, error: 'Module locked' }
-    }
-    // 1. Mark lesson as completed — the one critical write
-    const { error: lessonErr } = await supabase.from('lesson_progress').upsert(
-      {
-        user_id: userId,
-        lesson_id: lessonId,
-        status: 'completed',
-        completed_at: now,
-        last_opened_at: now,
-      },
-      { onConflict: 'user_id,lesson_id', ignoreDuplicates: false }
-    )
-
-    if (lessonErr) {
-      return { data: null, error: 'Failed to complete lesson.' }
-    }
-
-    // The verified client can call the same atomic reward RPC directly. The
-    // module reads need the saved lesson, but do not depend on the XP result.
-    const moduleId = lesson.module_id
-    const [reward, moduleTotals] = await Promise.all([
-      supabase.rpc('curriculum_award_lesson', { p_lesson: lessonId }),
-      moduleId ? supabase.rpc('curriculum_module_completion', { p_module: moduleId }) : null,
-    ])
-    if (reward.error) throw new Error(reward.error.message)
-
-    if (!moduleId || !moduleTotals) {
-      await syncLearningPathProgress(userId, lesson.learning_path_id, supabase)
-      return { data: { moduleCompleted: false }, error: null }
-    }
-
-    // Draft rows are hidden by learner RLS; aggregate counters come from SQL.
-    if (moduleTotals.error) return { data: null, error: 'Failed to check module completion.' }
-    const totalCount = Number(moduleTotals.data.total)
-    const completedCount = Number(moduleTotals.data.completed)
-    const allCompleted = moduleTotals.data.ready === true
-    const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
-    const moduleStatus = allCompleted ? 'completed' : 'in_progress'
-
-    // Persist module counters before returning an unlock state.
-    const moduleProgressWrite = supabase.from('module_progress').upsert(
-      {
-        user_id: userId,
-        module_id: moduleId,
-        status: moduleStatus,
-        completion_percentage: pct,
-        completed_lessons: completedCount,
-        total_lessons: totalCount,
-        completed_at: allCompleted ? now : null,
-      },
-      { onConflict: 'user_id,module_id', ignoreDuplicates: false }
-    )
-
-    const { error: moduleError } = await moduleProgressWrite
-    if (moduleError) return { data: null, error: 'Failed to update module progress.' }
-    await syncLearningPathProgress(userId, lesson.learning_path_id, supabase)
-
-    return {
-      data: { moduleCompleted: allCompleted },
-      error: null,
-    }
-  } catch (err) {
-    console.error('completeLessonAndSync error:', err)
-    return { data: null, error: 'Failed to complete lesson.' }
-  }
+    // One transaction persists lesson and parent progress, and checks educational achievements.
+    const { data, error } = await db.rpc('curriculum_complete_lesson', { p_lesson: lessonId })
+    return error ? { data: null, error: 'Failed to complete lesson.' } : { data, error: null }
+  } catch { return { data: null, error: 'Failed to complete lesson.' } }
 }
 
 /**

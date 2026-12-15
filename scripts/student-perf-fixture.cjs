@@ -125,6 +125,16 @@ async function main() {
     'tests/fixtures/student-perf.sql', 'tests/fixtures/student-account.sql', 'tests/fixtures/student-challenge-hub.sql']) {
     await pg.exec(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''))
   }
+  await pg.exec(fs.readFileSync('tests/fixtures/admin-access.sql','utf8'))
+  if (process.env.TESTCRAFT_PHASE51 === '1') {
+    // Loopback-only regression learner. This fixture/configuration is never deployed.
+    await pg.query('delete from lesson_progress where user_id=$1',[uid(2)])
+    await pg.query('delete from module_progress where user_id=$1',[uid(2)])
+    await pg.query('delete from learning_path_progress where user_id=$1',[uid(2)])
+    await pg.query("insert into lesson_progress(user_id,lesson_id,status,completed_at) select $1,id,'completed',now() from lessons where module_id=$2 and sort_order<=11",[uid(2),id('module1-1')])
+    await pg.exec("update learning_paths set slug=case sort_order when 1 then 'qa-foundations' when 2 then 'web-application-testing' when 3 then 'api-testing' else slug end, title_en=case sort_order when 1 then 'QA Foundations' when 2 then 'Web Application Testing' when 3 then 'API Testing' else title_en end; update learning_paths set archived_at=now() where sort_order=4;")
+  }
+  let invitationUrl
   const events = []
   const latency = Number(process.env.TESTCRAFT_BENCH_LATENCY_MS || 60)
   const revoked = new Set()
@@ -161,6 +171,7 @@ async function main() {
     try {
       if (method === 'OPTIONS' && cors['Access-Control-Allow-Origin']) return send(204)
       if (u.pathname === '/__session') return send(200,await session(Number(u.searchParams.get('user') || 2),u.searchParams.has('expired')))
+      if (u.pathname === '/__invitation' && process.env.TESTCRAFT_PHASE52==='1') return send(200,{invitationUrl})
       if (u.pathname === '/__account') {
         const { rows:[account] } = await pg.query('select p.username,p.role,p.total_xp,u.raw_user_meta_data as metadata from public.profiles p join auth.users u using(id) where p.id=$1',[uid(Number(u.searchParams.get('user') || 2))])
         return send(200,account ?? null)
@@ -205,7 +216,24 @@ async function main() {
         await pg.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)',[uid(4),input.email,JSON.stringify(input.data)])
         return send(200,await session(4))
       }
-      const publicCatalog = u.pathname === '/rest/v1/rpc/curriculum_public_catalog' && method === 'POST'
+      // Synthetic invitation mailbox. No network or actual email delivery.
+      if (process.env.TESTCRAFT_PHASE52 === '1' && service && u.pathname === '/auth/v1/invite' && method === 'POST') {
+        const input=await readBody(req)
+        invitationUrl=u.searchParams.get('redirect_to')
+        if(input.email!=='invite@example.test')return send(422,{message:'Synthetic recipients only'})
+        await pg.query('insert into auth.users(id,email,email_confirmed_at,invited_at) values($1,$2,null,now()) on conflict(id) do update set invited_at=now()',[uid(5),input.email])
+        return send(200,{id:uid(5),email:input.email})
+      }
+      if(process.env.TESTCRAFT_PHASE52 === '1' && u.pathname === '/auth/v1/verify' && method === 'POST'){
+        const input=await readBody(req)
+        if(input.type!=='invite'||input.token_hash!=='synthetic-invite-token-only')return send(403,{message:'Invalid fixture link'})
+        const row=await pg.query('update auth.users set email_confirmed_at=now() where id=$1 and email_confirmed_at is null returning id',[uid(5)])
+        if(!row.rows.length)return send(403,{message:'Invalid fixture link'})
+        const value=await session(5)
+        value.user.email_confirmed_at=new Date().toISOString()
+        return send(200,value)
+      }
+      const publicCatalog = ['/rest/v1/rpc/curriculum_public_catalog','/rest/v1/rpc/curriculum_public_summary'].includes(u.pathname) && method === 'POST'
       if (!user && !publicCatalog && !service) return send(401,{message:'Invalid fixture session'})
       if (u.pathname === '/auth/v1/user' && method === 'GET') return send(200,user)
       if (u.pathname === '/auth/v1/user' && method === 'PUT') {
@@ -225,7 +253,7 @@ async function main() {
       if (method === 'POST' || method === 'PATCH') body = await readBody(req)
       const rpc = pieces[2] === 'rpc', table = pieces[2]
       if (rpc) {
-        if (!pieces[3]?.startsWith('curriculum_') && !['practical_lab_commit','assessment_studio'].includes(pieces[3])) throw Error('Unsupported fixture RPC')
+        if (!pieces[3]?.startsWith('curriculum_') && !['practical_lab_commit','assessment_studio','admin_workspace','admin_access','qa_draft_generation'].includes(pieces[3])) throw Error('Unsupported fixture RPC')
         if (method === 'GET' || method === 'HEAD') body = Object.fromEntries(u.searchParams)
         const names = Object.keys(body)
         args = Object.entries(body).map(([name,value]) => {

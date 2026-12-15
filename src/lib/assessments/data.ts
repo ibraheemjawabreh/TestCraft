@@ -8,11 +8,13 @@ export type Context = { module: Localized; path: Localized; path_id: string }
 export type Attempt = { id: string; version: number; submitted_at: string; total: number; earned: number; pending: number; student?: string }
 export type Overview = {
   module_id: string; path_id: string; module: Localized; path: Localized; version: number | null;
+  max_points: number; total_lessons: number; completed_lessons: number; remaining_lessons: number;
   title: Localized | null; tasks: number; available: boolean; attempts: number; pending: number; best: number | null; latest: Attempt | null
 }
 export type Sheet = { version: number; sheet: Draft; context: Context; history: Attempt[] }
 export type Studio = {
   draft: Draft; revision: number; version: number | null; context: Context; changed: boolean; coverage: string;
+  withdrawal?: { version: number; reason: string; withdrawn_at: string } | null;
   history: Attempt[]; attempts: number; metrics: { task_id: string; attempts: number; pending: number; incorrect: number }[];
   lessons: (Localized & { id: string; objectives_en: string[] | null; objectives_ar: string[] | null })[]
 }
@@ -25,10 +27,13 @@ export type Result = {
   attempt: Attempt; sheet: Draft; outcomes: OutcomeRow[]; module: string | null; context: Context;
   reviews: { task_id: string; revision: number; points: number | null; feedback: string; reviewed_at: string }[]
 }
-export type Duplicate = { task_id: string; module_id: string | null; module_title: Localized | null; prompt: Localized; reason: string }
+export type Duplicate = {
+  task_id: string; module_id: string | null; module_title: Localized | null; prompt: Localized; reason: string;
+  assessment_id?: string; matching_task_id?: string; source?: 'draft' | 'published'; version?: number | null
+}
 export type Preview = { warnings: Duplicate[]; token: string }
 export type Save = Preview & { revision: number; version: number | null }
-export type Operation = 'overview' | 'load' | 'grading' | 'result' | 'manage' | 'preview' | 'save' | 'queue' | 'coverage' | 'review' | 'admin_result' | 'retry' | 'submit'
+export type Operation = 'overview' | 'load' | 'grading' | 'result' | 'manage' | 'preview' | 'save' | 'withdraw' | 'queue' | 'coverage' | 'review' | 'admin_result' | 'retry' | 'submit'
 export type AttemptId = { id: string }
 export type DatabaseReply<T> = { data: T; error?: never } | { error: string; warnings?: Duplicate[]; token?: string; data?: never }
 

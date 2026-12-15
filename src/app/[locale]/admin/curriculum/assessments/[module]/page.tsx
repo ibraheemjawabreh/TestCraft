@@ -30,6 +30,10 @@ export default async function AssessmentStudioPage({ params, searchParams }: {
       {data.changed && <p role="status" className="rounded-lg border border-primary bg-accent p-3 font-semibold">
         {t('Assessment Needs Review. Lessons changed since publication.', 'التقييم يحتاج إلى مراجعة. تغيّرت الدروس منذ النشر.')}
       </p>}
+      {data.version === null && data.withdrawal && <p role="status" className="rounded-lg border bg-accent p-3 text-sm">
+        {t('Published version', 'النسخة المنشورة')} {data.withdrawal.version} {t('withdrawn', 'مسحوبة')}
+        {' · '}{data.withdrawal.reason}
+      </p>}
       <details className="rounded-xl border bg-card p-4">
         <summary className="cursor-pointer font-semibold">{t('Module coverage and learning objectives', 'تغطية الوحدة وأهداف التعلّم')}</summary>
         <ul className="mt-3 space-y-2 text-sm">{data.lessons.map(lesson => <li key={lesson.id}>

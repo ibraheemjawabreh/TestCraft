@@ -29,6 +29,8 @@ export function assessmentError(code: string, locale: Locale, audience: 'admin' 
     'conflict': t('This version changed. Reload before trying again.', 'تغيّرت النسخة. أعد التحميل قبل المحاولة.'),
     'duplicates': t('Review the matches and explain any approved progression.', 'راجع التشابهات ووضّح سبب اعتماد التدرّج.'),
     'empty': t('Add at least one task before publishing.', 'أضف مهمة واحدة على الأقل قبل النشر.'),
+    'not-published': t('This assessment has no active published version.', 'لا توجد نسخة منشورة نشطة لهذا التقييم.'),
+    'invalid-withdrawal': t('Enter a reason for withdrawing this version.', 'اكتب سبب سحب هذه النسخة.'),
     'rate-limit': t('Please wait one minute before submitting again.', 'انتظر دقيقة قبل الإرسال مرة أخرى.'),
     'invalid-review': t('Check the score, status and feedback.', 'تحقّق من الدرجة والحالة والملاحظات.'),
     'Validation failed': t('Check the highlighted fields or import items.', 'تحقّق من الحقول أو العناصر المحدّدة.'),

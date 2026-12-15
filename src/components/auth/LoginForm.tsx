@@ -145,7 +145,7 @@ export function LoginForm({ dictionary, locale, destination }: { dictionary: any
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.email}</FormLabel>
+              <FormLabel htmlFor="email">{dictionary.auth.email}</FormLabel>
               <FormControl>
                 <Input
                   {...field}
@@ -174,7 +174,7 @@ export function LoginForm({ dictionary, locale, destination }: { dictionary: any
             <FormItem>
               {/* Label row with inline "Forgot password" link */}
               <div className="flex items-center justify-between">
-                <FormLabel>{dictionary.auth.password}</FormLabel>
+                <FormLabel htmlFor="password">{dictionary.auth.password}</FormLabel>
                 <Link
                   href={`/${locale}/forgot-password`}
                   className={[

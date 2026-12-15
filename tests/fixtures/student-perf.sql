@@ -20,8 +20,8 @@ alter table challenges add column title text, add column title_en text, add colu
   add column instructions text, add column instructions_en text, add column instructions_ar text,
   add column workflow_type text, add column sort_order integer default 0;
 alter table challenge_attempts add column updated_at timestamptz default now(), add column submitted_at timestamptz;
-alter table badges add column name text, add column name_ar text, add column description text, add column icon_url text;
-update badges set name = badge_key;
+alter table badges add column if not exists name text, add column if not exists name_ar text, add column if not exists description text, add column if not exists icon_url text;
+update badges set name = coalesce(name,badge_key);
 grant select on user_badges,badges to authenticated;
 alter table user_badges enable row level security;
 create policy bench_owned_badges on user_badges for select to authenticated using(user_id=auth.uid());

@@ -9,7 +9,8 @@ const {simulate,initialState}=require('../src/lib/practical-challenges/simulator
 const {bugReportSchema}=require('../src/lib/validations/bug-report.ts')
 const bundle=contentBundleSchema.parse(JSON.parse(fs.readFileSync('content/pilot-bundle.json','utf8')))
 const ADMIN='00000000-0000-4000-8000-000000000001',USER='00000000-0000-4000-8000-000000000002'
-const migrations=fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20&&!n.endsWith('_assessment_studio.sql')).sort()
+// These browser scenarios exercise the legacy challenge fixture before Assessment Studio retirement.
+const migrations=fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20&&n<'20261110183924_assessment_studio.sql').sort()
 let db
 const q=async(sql,args=[])=>(await db.query(sql,args)).rows
 const rpc=async(name,args)=>{const values=Object.values(args),params=Object.keys(args).map((k,i)=>k+'=> $'+(i+1)).join(',');return(await q('select public.'+name+'('+params+') result',values))[0].result}

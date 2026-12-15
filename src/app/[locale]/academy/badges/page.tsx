@@ -1,46 +1,13 @@
 import { resolveLocale } from '@/lib/locale'
 import { requireTester } from '@/lib/auth/require-tester'
-import { getTesterBadges } from '@/lib/academy/badges'
-import { getDictionary } from '@/i18n/get-dictionary'
-import { BadgesPreview } from '@/components/academy/badges-preview'
-import { Award } from 'lucide-react'
+import { readLearningSnapshot } from '@/lib/learning/data'
+import { Achievements } from '@/components/learning/achievements'
 
-export default async function AcademyBadgesPage({
-  params,
-}: {
-  params: Promise<{ locale: string }>
-}) {
-  const { locale: routeLocale } = await params
-  const locale = resolveLocale(routeLocale)
-
-  const dictionary = await getDictionary(locale)
-  const { user } = await requireTester(locale)
-
-  const { data: badges, error } = await getTesterBadges(user.id)
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3 border-b border-border/50 pb-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-500/10">
-          <Award className="h-5 w-5 text-yellow-400" aria-hidden="true" />
-        </div>
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-foreground">
-            {dictionary.academy.badgesEarned}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {dictionary.academy.badgesPreview}
-          </p>
-        </div>
-      </div>
-
-      {error ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <p className="text-muted-foreground">{dictionary.academy.failedToLoad}</p>
-        </div>
-      ) : (
-        <BadgesPreview badges={badges ?? []} dictionary={dictionary} locale={locale} />
-      )}
-    </div>
-  )
+export default async function AcademyBadgesPage({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = resolveLocale((await params).locale)
+  await requireTester(locale)
+  const { data } = await readLearningSnapshot()
+  return data ? <div className="mx-auto max-w-6xl"><h1 className="mb-6 font-heading text-3xl font-bold">{locale === 'ar' ? 'إنجازاتي' : 'My Achievements'}</h1>
+    <Achievements badges={data.achievements} locale={locale} /></div>
+    : <p role="status">{locale === 'ar' ? 'تعذّر تحميل الإنجازات.' : 'Could not load achievements.'}</p>
 }

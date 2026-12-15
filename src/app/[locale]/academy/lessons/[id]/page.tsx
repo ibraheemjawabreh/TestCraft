@@ -11,6 +11,8 @@ import { wasLessonOpenedRecently } from '@/lib/academy/lesson-open'
 import { LessonOpenTracker } from '@/components/academy/learning/lesson-open-tracker'
 import { LessonViewer } from '@/components/academy/learning/lesson-viewer'
 import { LessonActions } from '@/components/academy/learning/lesson-actions'
+import { ModuleAssessmentCard } from '@/components/assessments/module-assessment-card'
+import { readPathAssessmentModules } from '@/lib/learning-catalog/data'
 
 export default async function TesterLessonPage({
   params,
@@ -56,6 +58,8 @@ export default async function TesterLessonPage({
   const { lesson, progress, navigation: navigationResult } = lessonResult.data
   const navigation = navigationResult.data
   const nextLessonId = navigation?.next?.id ?? null
+  const assessment = navigation?.assessment && lesson.module_id
+    ? (await readPathAssessmentModules(lesson.learning_path_id)).get(lesson.module_id) : null
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -93,7 +97,7 @@ export default async function TesterLessonPage({
         lessonId={lesson.id}
         userId={user.id}
         isCompleted={lesson.is_completed}
-        assessmentModule={navigation?.assessment ? lesson.module_id : null}
+        assessmentModule={null}
         nextLessonId={nextLessonId}
         nextLessonAvailable={navigation?.next?.available ?? false}
         nextModule={!!navigation?.next && navigation.next.module_id !== lesson.module_id}
@@ -101,6 +105,7 @@ export default async function TesterLessonPage({
         dictionary={{ learning: dictionary.learning, factory: { failed: dictionary.factory.failed } }}
         locale={locale}
       />
+      {assessment && <ModuleAssessmentCard assessment={assessment} locale={locale} />}
     </div>
   )
 }

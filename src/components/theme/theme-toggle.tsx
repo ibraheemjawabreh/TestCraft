@@ -16,9 +16,6 @@ export function ThemeToggle({ dictionary }: { dictionary: Pick<Dictionary, 'them
   const t = dictionary.theme
 
   return <HeaderSelect label={t.toggleTheme} value={mounted ? theme ?? 'dark' : 'dark'} onChange={setTheme}
-    icon={<><Sun className="size-4 dark:hidden" /><Moon className="hidden size-4 dark:block" /></>}>
-    <option value="light">{t.light}</option>
-    <option value="dark">{t.dark}</option>
-    <option value="system">{t.system}</option>
-  </HeaderSelect>
+    icon={<><Sun className="size-4 dark:hidden" /><Moon className="hidden size-4 dark:block" /></>}
+    options={[{ value: 'light', label: t.light }, { value: 'dark', label: t.dark }, { value: 'system', label: t.system }]} />
 }

@@ -107,8 +107,7 @@ export function ProfileSettingsForm({ profile, displayName, dictionary, locale }
         <NameForm field="username" initialValue={profile.username} dictionary={dictionary} locale={locale} />
         <dl className="grid gap-4 rounded-xl border border-border/50 bg-card/40 p-5 sm:grid-cols-3">
           <div><dt className="text-sm text-muted-foreground">{t.role}</dt><dd className="mt-1 font-medium">{profile.role}</dd></div>
-          <div><dt className="text-sm text-muted-foreground">{t.totalXp}</dt><dd className="mt-1 font-medium">{profile.total_xp ?? 0}</dd></div>
-          <div><dt className="text-sm text-muted-foreground">{t.currentLevel}</dt><dd className="mt-1 font-medium">{profile.current_level ?? 1}</dd></div>
+
         </dl>
       </section>
     </div>

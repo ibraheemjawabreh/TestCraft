@@ -26,8 +26,6 @@ export function LanguageSwitcher({ dictionary, locale }: { dictionary: Pick<Dict
   }
 
   return <HeaderSelect label={t.switchLanguage} value={locale} onChange={switchLocale}
-    icon={<><Globe2 className="size-4 shrink-0" />{locale === 'ar' ? 'ع' : 'EN'}</>}>
-    <option lang="en" value="en">English</option>
-    <option lang="ar" value="ar">العربية</option>
-  </HeaderSelect>
+    icon={<><Globe2 className="size-4 shrink-0" />{locale === 'ar' ? 'ع' : 'EN'}</>}
+    options={[{ value: 'en', label: 'English', lang: 'en' }, { value: 'ar', label: 'العربية', lang: 'ar' }]} />
 }

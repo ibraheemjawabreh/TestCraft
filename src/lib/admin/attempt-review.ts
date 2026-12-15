@@ -4,7 +4,6 @@ import { requireAdmin } from '@/lib/auth/require-admin'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/database.types'
 import type { AttemptStatus } from '@/types/database'
-import { completeChallengeAndUnlockNext } from '@/lib/academy/services/ProgressService'
 import { apiUser } from '@/lib/auth/api-auth'
 import { reportReviewSchema } from '@/lib/validations/report-review'
 
@@ -162,10 +161,7 @@ export async function saveAdminAttemptReview(input: SaveReviewInput): Promise<Da
   if (error?.code === 'PGRST202') return { data: null, error: 'Report review migration required.' }
   if (error?.code === 'PT409') return { data: null, error: 'The review changed. Reload this attempt.' }
   if (error || !data) return { data: null, error: 'Failed to save the review.' }
-  if (data.passed) {
-    const progress = await completeChallengeAndUnlockNext(data.userId, review.challengeId, 0)
-    if (progress.error) return { data: null, error: progress.error }
-  }
+  // Archived reviews must never recalculate current module or path completion.
   return { data: true, error: null }
 }
 

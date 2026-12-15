@@ -11,6 +11,7 @@ export function TesterFooter({ dictionary, locale, publicPage = false }: { dicti
   const t = dictionary.footer
   const prefix = '/' + locale
   const usefulLinks = [
+    ...(publicPage ? [{ label: marketingCopy(locale).paths, href: prefix + '#learning-paths' }] : []),
     ...(!publicPage ? [
       { label: marketingCopy(locale).paths, href: prefix + '/learning-paths', icon: BookOpen },
       { label: t.progress, href: prefix + '/academy/progress', icon: Trophy },

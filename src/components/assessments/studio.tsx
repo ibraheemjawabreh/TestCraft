@@ -1,5 +1,6 @@
 'use client'
 
+import {useLeaveGuard} from '@/components/admin/leave-guard'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { choice, draftSchema, editableDraftSchema, importSchema, paired, practicalCases, publicTask, types, written, type Answer, type Draft, type Task, type TaskType } from '@/lib/assessments/model'
@@ -7,6 +8,10 @@ import { assessmentError, language, taskName } from '@/lib/assessments/copy'
 import type { Localized, Preview, Save } from '@/lib/assessments/data'
 import type { Locale } from '@/i18n/config'
 import { action, field, primary, TaskInput } from './task-input'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 const empty = { en: '', ar: '' }
 const option = () => ({ id: crypto.randomUUID(), text: empty })
@@ -120,10 +125,11 @@ export function AssessmentStudio({ module, locale, initial, initialRevision, ini
   const t = language(locale)
   const router = useRouter()
   const [draft, setDraft] = useState(initial)
+  const [savedDraft, setSavedDraft] = useState(initial)
   const [revision, setRevision] = useState(initialRevision)
   const [version, setVersion] = useState(initialVersion)
   const [type, setType] = useState<TaskType>('single')
-  const [pending, setPending] = useState<'preview' | 'draft' | 'publish'>()
+  const [pending, setPending] = useState<'preview' | 'draft' | 'publish' | 'withdraw'>()
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [lastPublished, setLastPublished] = useState<{ draft: Draft; coverage: string }>()
@@ -132,6 +138,9 @@ export function AssessmentStudio({ module, locale, initial, initialRevision, ini
   const [showPreview, setShowPreview] = useState(false)
   const [approval, setApproval] = useState('')
   const [answers, setAnswers] = useState<Record<string, Answer>>({})
+  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const [withdrawReason, setWithdrawReason] = useState('')
+  useLeaveGuard(savedDraft !== draft,locale)
   const alreadyPublished = lastPublished?.draft === draft && lastPublished.coverage === coverage
   function edit(next: Draft) {
     setDraft(next)
@@ -163,6 +172,7 @@ export function AssessmentStudio({ module, locale, initial, initialRevision, ini
         const saved: Save = value
         setRevision(saved.revision)
         setVersion(saved.version)
+        setSavedDraft(next)
         if (mode === 'publish' && saved.version !== null) {
           setLastPublished({ draft: next, coverage })
           setShowPreview(false)
@@ -176,6 +186,30 @@ export function AssessmentStudio({ module, locale, initial, initialRevision, ini
         router.refresh()
       }
     } catch { setError(assessmentError('', locale)) } finally { setPending(undefined) }
+  }
+  async function withdrawVersion() {
+    if (version === null || pending || !withdrawReason.trim()) return
+    setError('')
+    setPending('withdraw')
+    try {
+      const response = await fetch('/api/assessments', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'withdraw', module, revision, version, reason: withdrawReason }) })
+      const value = await response.json()
+      if (!response.ok) { setError(assessmentError(value.error, locale, 'admin')); setWithdrawOpen(false); return }
+      setRevision(value.revision)
+      setVersion(value.version)
+      setLastPublished(undefined)
+      setPreview(undefined)
+      setShowPreview(false)
+      setStudentLink('')
+      setWithdrawReason('')
+      setWithdrawOpen(false)
+      setStatus(t('Published assessment withdrawn.', 'تم سحب التقييم المنشور.'))
+      router.refresh()
+    } catch {
+      setError(assessmentError('', locale))
+      setWithdrawOpen(false)
+    } finally { setPending(undefined) }
   }
   async function copyStudentLink() {
     const url = new URL('/' + locale + '/academy/assessments/' + module, window.location.origin).href
@@ -208,6 +242,9 @@ export function AssessmentStudio({ module, locale, initial, initialRevision, ini
 
   return <fieldset disabled={pending !== undefined} className="min-w-0 space-y-5 rounded-xl border bg-card p-4 sm:p-6">
     <legend className="px-2 font-semibold">{version ? t('Published version', 'النسخة المنشورة') + ' ' + version : t('Draft', 'مسودّة')}</legend>
+    {savedDraft !== draft && <p className="text-sm text-primary">
+      {t('Unsaved draft changes. Save the draft to update its questions.', 'تغييرات غير محفوظة. احفظ المسودّة لتحديث أسئلتها.')}
+    </p>}
     <Bilingual label={t('Assessment title', 'عنوان التقييم')} value={draft.title} change={title => edit({ ...draft, title })} />
     <div className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1">{t('Task template', 'قالب المهمة')}<select className={field} value={type} onChange={e => setType(e.target.value as TaskType)}>
@@ -241,6 +278,9 @@ export function AssessmentStudio({ module, locale, initial, initialRevision, ini
       {version !== null && <button type="button" className={action} onClick={() => void copyStudentLink()}>
         {t('Copy student link', 'نسخ رابط الطالب')}
       </button>}
+      {version !== null && <button type="button" className={action} onClick={() => setWithdrawOpen(true)}>
+        {t('Withdraw published assessment', 'سحب التقييم المنشور')}
+      </button>}
     </div>
     {error && <p role="alert" className="whitespace-pre-wrap break-words text-sm text-destructive">{error}</p>}
     <p role="status" className={status ? 'rounded-md border bg-accent p-3 text-sm font-medium' : 'sr-only'}>{status}</p>
@@ -256,6 +296,13 @@ export function AssessmentStudio({ module, locale, initial, initialRevision, ini
               'skill-scenario': t('Skill and scenario', 'المهارة والسيناريو'), practical: t('Practical verification', 'التحقق العملي'),
               'same-draft': t('Repeated in draft', 'مكرر في المسودّة') } as Record<string, string>)[match.reason]
           }
+          {match.source && <span className="ms-1 text-muted-foreground">
+            {' · '}{match.source === 'published'
+              ? t('Published version', 'النسخة المنشورة') + ' ' + match.version
+              : t('Saved draft', 'مسودّة محفوظة')}
+          </span>}
+          {match.module_id && <a className="ms-2 text-primary underline" href={'/' + locale + '/admin/curriculum/assessments/' + match.module_id}
+            target="_blank" rel="noopener noreferrer">{t('Open assessment', 'فتح التقييم')}</a>}
         </li>)}</ul><label className="grid gap-1">{t('Reason to approve legitimate progression', 'سبب اعتماد التدرّج المشروع')}
           <textarea className={field} value={approval} maxLength={1000} onChange={e => setApproval(e.target.value)} /></label></>}
     </section>}
@@ -266,6 +313,30 @@ export function AssessmentStudio({ module, locale, initial, initialRevision, ini
         <TaskInput task={publicTask(task)} value={answers[task.id]} onChange={answer => setAnswers({ ...answers, [task.id]: answer })} locale={locale} />
       </fieldset>)}
     </section>}
+    <AlertDialog open={withdrawOpen} onOpenChange={open => { if (!pending) setWithdrawOpen(open) }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('Withdraw published assessment', 'سحب التقييم المنشور')}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t(
+              'Students will stop receiving this published version. Its saved draft stays in the question bank. Clear and save that draft too if its questions were added here by mistake. Historical versions, attempts and grades remain accessible.',
+              'سيتوقف عرض هذه النسخة للطلاب. تبقى المسودّة المحفوظة في بنك الأسئلة، فاحذف أسئلتها واحفظها أيضًا إن أُضيفت هنا بالخطأ. تظل النسخ السابقة والمحاولات والدرجات متاحة في السجل.',
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <label className="grid gap-1 text-sm">{t('Withdrawal reason', 'سبب السحب')}
+          <textarea className={field} maxLength={1000} value={withdrawReason} disabled={!!pending}
+            onChange={event => setWithdrawReason(event.target.value)} />
+        </label>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={!!pending}>{t('Cancel', 'إلغاء')}</AlertDialogCancel>
+          <AlertDialogAction disabled={!!pending || !withdrawReason.trim()} onClick={event => {
+            event.preventDefault()
+            void withdrawVersion()
+          }}>{pending === 'withdraw' ? t('Withdrawing…', 'جارٍ السحب…') : t('Confirm withdrawal', 'تأكيد السحب')}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </fieldset>
 }
 

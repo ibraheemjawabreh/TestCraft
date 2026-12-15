@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { revalidateTag } from 'next/cache'
 import { ApiError, apiFailure, apiUser, checkOrigin, readRequestText } from '@/lib/auth/api-auth'
 import { answersSchema, draftSchema, editableDraftSchema, fixture } from '@/lib/assessments/model'
 import { gradeTask } from '@/lib/assessments/grade'
@@ -10,6 +11,10 @@ const save = z.strictObject({
   action: z.literal('save'), module: id, draft: editableDraftSchema, revision: z.number().int().nonnegative(),
   publish: z.boolean(), coverage: z.string().regex(/^[a-f0-9]{32}$/), token: z.string().max(32), approval: z.string().trim().max(1000),
 })
+const withdraw = z.strictObject({
+  action: z.literal('withdraw'), module: id, revision: z.number().int().nonnegative(),
+  version: z.number().int().positive(), reason: z.string().trim().min(1).max(1000),
+})
 const submit = z.strictObject({
   action: z.literal('submit'), module: id, version: z.number().int().positive(),
   request: id, answers: answersSchema,
@@ -18,7 +23,7 @@ const review = z.strictObject({
   action: z.literal('review'), attempt: id, task: id, revision: z.number().int().nonnegative(),
   points: z.number().int().min(0).max(100).nullable(), feedback: z.string().trim().min(1).max(4000),
 })
-const input = z.discriminatedUnion('action', [preview, save, submit, review])
+const input = z.discriminatedUnion('action', [preview, save, withdraw, submit, review])
 
 function reply<T>(result: DatabaseReply<T>) {
   if (!result.error) return Response.json(result.data, { headers: { 'Cache-Control': 'no-store' } })
@@ -36,10 +41,17 @@ export async function POST(request: Request) {
     checkOrigin(request, { allowIncomingHost: true })
     const body = input.parse(JSON.parse(await readRequestText(request, 2_000_000)))
     const { user } = await apiUser(body.action !== 'submit')
+    if (body.action === 'withdraw') {
+      const result = await assessmentCall(user.id, 'withdraw', body.module, body)
+      if (!result.error) revalidateTag('curriculum-public')
+      return reply(result)
+    }
     if (body.action === 'review') return reply(await assessmentCall(user.id, 'review', body.attempt, body))
     if (body.action === 'save' || body.action === 'preview') {
       if (body.action === 'save' && body.publish) draftSchema.parse(body.draft)
-      return reply(await assessmentCall(user.id, body.action, body.module, body))
+      const result = await assessmentCall(user.id, body.action, body.module, body)
+      if (body.action === 'save' && body.publish && !result.error) revalidateTag('curriculum-public')
+      return reply(result)
     }
     const sheet = await assessmentCall<Pick<Sheet, 'sheet' | 'version'>>(user.id, 'grading', body.module)
     if (sheet.error || sheet.data?.version !== body.version) {

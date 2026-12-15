@@ -15,7 +15,8 @@ test('deterministic release flow: import, generate, review, publish, learn, lab 
  }
  try{
   await db.exec(fs.readFileSync('tests/fixtures/database.sql','utf8'))
-  const migrations=fs.readdirSync('supabase/migrations').filter(name=>Number(name.slice(0,3))>=20&&!name.endsWith('_assessment_studio.sql')).sort()
+  // Keep this legacy release fixture before Assessment Studio and its dependent migrations.
+  const migrations=fs.readdirSync('supabase/migrations').filter(name=>Number(name.slice(0,3))>=20&&name<'20261110183924_assessment_studio.sql').sort()
   for(const migration of migrations)await db.exec(fs.readFileSync(path.join('supabase/migrations',migration),'utf8').replace(/^\uFEFF/,''))
   await actor(ADMIN)
   const imported=(await q('select curriculum_import($1::jsonb,$2,$3::jsonb,$4::jsonb) result',[

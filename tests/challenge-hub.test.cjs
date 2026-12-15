@@ -75,7 +75,8 @@ test('database contracts enforce attempt, ownership, locked review and exactly-o
   const review=(n,attempt,status,updates)=>run(n,'select public.curriculum_finalize_challenge_review($1,$2,$3,$4,$5,$6,$7) data',
     [attempt,challenge,status,'Saved reviewer reason',status==='approved',JSON.stringify(updates),[]])
   try {
-    const migrations=fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20&&!n.endsWith('_assessment_studio.sql')).sort()
+    // This suite verifies the legacy challenge workflow before Assessment Studio retirement.
+    const migrations=fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20&&n<'20261110183924_assessment_studio.sql').sort()
     for (const file of ['tests/fixtures/database.sql','tests/fixtures/curriculum-deletion-progress.sql',
       ...migrations.map(n=>'supabase/migrations/'+n),'tests/fixtures/student-perf.sql','tests/fixtures/student-account.sql',
       'tests/fixtures/student-challenge-hub.sql']) await db.exec(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''))

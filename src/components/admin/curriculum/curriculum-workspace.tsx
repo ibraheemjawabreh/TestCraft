@@ -1,5 +1,6 @@
 'use client'
 
+import {FilterSelect} from '../filter-select'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -13,9 +14,9 @@ import type { Dictionary } from '@/i18n/types'
 type Entity = CurriculumPath | CurriculumModule | CurriculumLesson
 type Kind = 'path' | 'module' | 'lesson'
 
-export function CurriculumWorkspace({ paths, stats, locale, dictionary, readOnly = false, needsAssessmentReview = [] }: { paths: CurriculumPath[]; stats: CurriculumStats; locale: 'en' | 'ar'; dictionary: Dictionary; readOnly?: boolean; needsAssessmentReview?: string[] }) {
+export function CurriculumWorkspace({ initialQuery="",initialFilter="all",paths, stats, locale, dictionary, readOnly = false, needsAssessmentReview = [] }: { initialQuery?:string;initialFilter?:string; paths: CurriculumPath[]; stats: CurriculumStats; locale: 'en' | 'ar'; dictionary: Dictionary; readOnly?: boolean; needsAssessmentReview?: string[] }) {
   const ar = locale === 'ar', router = useRouter()
-  const [query, setQuery] = useState(''), [filter, setFilter] = useState('all')
+  const [query, setQuery] = useState(initialQuery), [filter, setFilter] = useState(initialFilter)
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<DeletionTarget | null>(null)
   const [deleted, setDeleted] = useState<DeletionResult | null>(null)
@@ -58,7 +59,7 @@ export function CurriculumWorkspace({ paths, stats, locale, dictionary, readOnly
     <div className="grid grid-cols-3 gap-3">{[[ar ? 'المسارات' : 'Paths', stats.totalPaths], [ar ? 'الوحدات' : 'Modules', stats.totalModules], [ar ? 'الدروس' : 'Lessons', stats.totalLessons]].map(([label, count]) => <div className="admin-surface rounded-xl p-4" key={label}><p className="text-2xl font-bold">{count}</p><p className="text-sm text-muted-foreground">{label}</p></div>)}</div>
     <div className="flex flex-wrap gap-3">
       <input aria-label="Search curriculum" className="min-w-48 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder={ar ? 'ابحث بالعنوان أو slug' : 'Search by title or slug'} value={query} onChange={e => setQuery(e.target.value)} />
-      <select className={btn} aria-label="Filter curriculum status" value={filter} onChange={e => setFilter(e.target.value)}>{['all', 'draft', 'published', 'archived'].map(s => <option key={s} value={s}>{ar ? ({ all: 'الكل', draft: 'مسودة', published: 'منشور', archived: 'مؤرشف' }[s]) : s}</option>)}</select>
+      <FilterSelect ar={ar} label={ar?'حالة المنهج':'Filter curriculum status'} value={filter} onChange={setFilter} options={ar?{all:'الكل',draft:'مسودة',published:'منشور',archived:'مؤرشف'}:{all:'All',draft:'Draft',published:'Published',archived:'Archived'}}/>
       <button className={btn} disabled={busy || readOnly} onClick={() => setModal({ kind: 'path', mode: 'create' })}><Plus className="inline h-4 w-4" /> {ar ? 'إنشاء مسار' : 'Create path'}</button>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

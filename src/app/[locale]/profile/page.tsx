@@ -1,16 +1,17 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { Activity, Award, BookOpen, FileText, Layers, Pencil, Zap } from 'lucide-react'
+import { Activity, Award, BookOpen, FileText, Layers, Pencil, ClipboardCheck } from 'lucide-react'
 import { AcademyLayout } from '@/components/academy/academy-layout'
-import { BadgesPreview } from '@/components/academy/badges-preview'
+import { Achievements } from '@/components/learning/achievements'
+import { readLearningSnapshot } from '@/lib/learning/data'
 import { AccountAvatar } from '@/components/layout/account-avatar'
 import { accountCopy } from '@/i18n/account-copy'
 import { getDictionary } from '@/i18n/get-dictionary'
-import { getTesterBadges } from '@/lib/academy/badges'
+
 import { accountIdentity, isGeneratedUsername } from '@/lib/auth/account-identity'
 import { requireTester } from '@/lib/auth/require-tester'
 import { resolveLocale } from '@/lib/locale'
-import { createClient } from '@/lib/supabase/server'
+
 
 type Props = { params: Promise<{ locale: string }> }
 
@@ -27,19 +28,14 @@ export default async function ProfilePage({ params }: Props) {
   ])
   const labels = accountCopy(locale)
   const account = accountIdentity(user, profile, locale)
-  const db = await createClient()
-  const [lessons, paths, badges] = await Promise.all([
-    db.from('lesson_progress').select('lesson_id', { count: 'exact', head: true })
-      .eq('user_id', user.id).not('completed_at', 'is', null),
-    db.from('learning_path_progress').select('learning_path_id', { count: 'exact', head: true }).eq('user_id', user.id),
-    getTesterBadges(user.id),
-  ])
+
+  const { data: snapshot } = await readLearningSnapshot()
   const format = new Intl.NumberFormat(locale)
   const metrics = [
-    { label: labels.lessons, value: lessons.count, icon: BookOpen },
-    { label: labels.paths, value: paths.count, icon: Layers },
-    { label: labels.xp, value: profile.total_xp, icon: Zap },
-    { label: labels.badges, value: badges.data?.length ?? null, icon: Award },
+    { label: labels.lessons, value: snapshot?.completed ?? null, icon: BookOpen },
+    { label: labels.paths, value: snapshot?.completed_paths ?? null, icon: Layers },
+    { label: locale === 'ar' ? 'التقييمات المرسلة' : 'Submitted assessments', value: snapshot?.submitted_assessments ?? null, icon: ClipboardCheck },
+    { label: labels.badges, value: snapshot?.achievements.filter(badge => badge.earned || badge.earned_at).length ?? null, icon: Award },
   ]
   const history = [
     { label: labels.reports, href: '/academy/reports', icon: FileText },
@@ -80,12 +76,11 @@ export default async function ProfilePage({ params }: Props) {
               </div>
             ))}
           </dl>
-          {(lessons.error || paths.error) && <p role="status" className="text-sm text-muted-foreground">{dictionary.academy.failedToLoad}</p>}
+          {!snapshot && <p role="status" className="text-sm text-muted-foreground">{dictionary.academy.failedToLoad}</p>}
         </section>
 
-        {badges.data ? (
-          <BadgesPreview badges={badges.data} dictionary={dictionary} locale={locale}
-            title={labels.badges} emptyMessage={labels.badgeHint} />
+        {snapshot ? (
+          <Achievements badges={snapshot.achievements} locale={locale} />
         ) : (
           <section aria-label={labels.badges} className="rounded-xl border border-border p-4">
             <p role="status" className="text-sm text-muted-foreground">{dictionary.academy.failedToLoad}</p>

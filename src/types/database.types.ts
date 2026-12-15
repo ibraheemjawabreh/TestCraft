@@ -945,6 +945,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      qa_draft_generation: { Args: never; Returns: string | null }
       is_admin: { Args: never; Returns: boolean }
     }
     Enums: {

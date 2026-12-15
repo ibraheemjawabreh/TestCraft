@@ -32,6 +32,8 @@ export async function SiteHeader({ locale, accountMenu, role, publicOnly, hideAu
       { label: ar ? 'التقدّم' : 'Progress', href: prefix + '/academy/progress' },
       { label: ar ? 'تقييماتي' : 'My Assessments', href: prefix + '/academy/assessments', children: true },
     )
+  } else if (!role || publicOnly) {
+    links.push({ label: t.paths, href: prefix + '#learning-paths' }, { label: ar ? 'عن المنصة' : 'About', href: prefix + '#how-it-works' })
   } else if (role === 'tester') {
     links.push({ label: ar ? 'رئيسية الطالب' : 'Student Home', href: studentHomePath(locale) })
   }

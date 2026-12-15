@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/database.types'
 import { getLocalizedContent } from '@/lib/i18n/content'
 import type { Locale } from '@/i18n/config'
+import type { AssessmentStatus } from '@/components/assessments/module-assessment-card'
 
 type LearningModule = Database['public']['Tables']['learning_modules']['Row']
 
@@ -34,6 +35,7 @@ export interface ModuleWithProgress {
   total_lessons: number
   lessons: LessonWithProgress[]
   assessment: boolean
+  assessmentInfo: AssessmentStatus | null
 }
 
 export interface LearningPathWithModules {
@@ -124,30 +126,11 @@ export async function getLearningPathWithProgress(
       lessonsByModule.set(lesson.module_id, list)
     }
 
-    // If the RPC doesn't exist yet (migration 034 not applied), fall back to open access
-    // so the page renders instead of showing a generic error. Apply the educational engine
-    // migrations (supabase/apply_educational_engine_migrations.sql) to enable proper gates.
-    let access: Map<string, { allowed: boolean; ready: boolean; assessment?: boolean }>
-    if (accessResult.error) {
-      const isSchemaError = /function.*curriculum_path_status.*does not exist|could not find.*schema cache|PGRST/i.test(
-        accessResult.error.message ?? ''
-      )
-      if (!isSchemaError) {
-        // Real unexpected error – surface it
-        return { data: null, error: 'Failed to verify module access.' }
-      }
-      // Migration not applied yet: unlock all published modules so the page loads
-      console.warn(
-        '[TestCraft] curriculum_path_status RPC missing – apply supabase/apply_educational_engine_migrations.sql to enable module gates.'
-      )
-      access = new Map(
-        modules.map((m) => [m.id, { allowed: true, ready: false }])
-      )
-    } else {
-      access = new Map<string, { allowed: boolean; ready: boolean; assessment?: boolean }>(
-        (accessResult.data ?? []).map((m: { id: string; allowed: boolean; ready: boolean; assessment?: boolean }) => [m.id, m])
-      )
-    }
+    // A missing or failed gate must never fabricate access to published modules.
+    if (accessResult.error) return { data: null, error: 'Failed to verify module access.' }
+    const access = new Map<string, { allowed: boolean; ready: boolean; assessment?: boolean; assessment_info?: AssessmentStatus }>(
+      (accessResult.data ?? []).map((m: { id: string; allowed: boolean; ready: boolean; assessment?: boolean; assessment_info?: AssessmentStatus }) => [m.id, m])
+    )
     // Use authoritative gates; student RLS intentionally hides draft lesson rows.
     const enrichedModules: ModuleWithProgress[] = modules.map((mod) => {
       const mp = modProgressMap.get(mod.id)
@@ -210,14 +193,15 @@ export async function getLearningPathWithProgress(
         total_lessons: totalLessons,
         lessons: enrichedLessons,
         assessment: access.get(mod.id)?.assessment === true,
+        assessmentInfo: access.get(mod.id)?.assessment_info ?? null,
       }
     })
 
     const totalModules = enrichedModules.length
     const completedModulesCount = enrichedModules.filter(m => m.status === 'completed').length
-    const pathCompletionPct = totalModules > 0
-      ? Math.round((completedModulesCount / totalModules) * 100)
-      : 0
+    const pathLessons = enrichedModules.reduce((sum, module) => sum + module.total_lessons, 0)
+    const pathCompletedLessons = enrichedModules.reduce((sum, module) => sum + module.completed_lessons, 0)
+    const pathCompletionPct = pathLessons > 0 ? Math.round(100 * pathCompletedLessons / pathLessons) : 0
 
     return {
       data: {

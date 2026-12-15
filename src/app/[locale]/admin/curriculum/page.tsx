@@ -9,13 +9,15 @@ import Link from 'next/link'
 import { assessmentCall } from '@/lib/assessments/data'
 
 export default async function CurriculumPage({
-  params,
+  params, searchParams,
 }: {
+  searchParams:Promise<{q?:string,status?:string}>
   params: Promise<{ locale: string }>
 }) {
   const { locale: routeLocale } = await params
   const locale = resolveLocale(routeLocale)
 
+  const search=(await searchParams)??{}
   const { user } = await requireAdmin(locale)
   const [dictionary, { data, error }, coverage] = await Promise.all([
     getDictionary(locale), getCurriculumTree(), assessmentCall<string[]>(user.id, 'coverage').catch(() => null),
@@ -48,7 +50,7 @@ export default async function CurriculumPage({
       {data.requiresMigration && <CurriculumSetupNotice locale={locale} />}
       <ImportCurriculum locale={locale} ready={!data.requiresMigration} />
 
-      <CurriculumWorkspace
+      <CurriculumWorkspace key={JSON.stringify(search)} initialQuery={typeof search.q==='string'?search.q:''} initialFilter={search.status==='draft'?'draft':'all'}
         paths={data.paths}
         stats={data.stats}
         dictionary={dictionary}

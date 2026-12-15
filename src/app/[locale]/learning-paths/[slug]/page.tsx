@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Circle, ClipboardCheck, LockKeyhole } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Circle, LockKeyhole } from 'lucide-react'
 import { resolveLocale } from '@/lib/locale'
 import { getLocalizedContent } from '@/lib/i18n/content'
 import { readCatalog, readPathAssessmentModules, readPathStudy } from '@/lib/learning-catalog/data'
@@ -11,6 +11,7 @@ import { getDictionary } from '@/i18n/get-dictionary'
 import { AcademyLayout } from '@/components/academy/academy-layout'
 import { marketingCopy } from '@/components/marketing/copy'
 import { PathCounts } from '@/components/marketing/path-grid'
+import { ModuleAssessmentCard, type AssessmentStatus } from '@/components/assessments/module-assessment-card'
 import s from '@/components/marketing/marketing.module.css'
 
 type Props = { params: Promise<{ locale: string; slug: string }> }
@@ -33,7 +34,7 @@ export default async function PathDetails({ params }: Props) {
     getDictionary(locale),
     catalog.then(paths => {
       const path = paths?.[0]
-      return path ? readPathAssessmentModules(path.id) : new Set<string>()
+      return path ? readPathAssessmentModules(path.id) : new Map<string, AssessmentStatus>()
     }),
   ])
   const account = accountIdentity(user, profile, locale)
@@ -84,7 +85,7 @@ export default async function PathDetails({ params }: Props) {
                       const title = getLocalizedContent(lesson, 'title', locale)
                       return <li className={s.lessonRow} key={lesson.id}>
                         <Icon size={15} aria-hidden="true" />
-                        {status === 'completed' && canOpen
+                        {canOpen
                           ? <Link href={prefix + '/academy/lessons/' + lesson.id} prefetch={false}
                               className={s.lessonTitle + ' rounded text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring'}>
                               {title}
@@ -94,15 +95,7 @@ export default async function PathDetails({ params }: Props) {
                           {status && <span className={s.lessonState} data-state={status}>{t[status]}</span>}</span>
                       </li>
                     })}</ol> : <p>{t.emptyModule}</p>}
-                    {assessmentModules.has(module.id) && (
-                      <div className="border-t pt-3">
-                        <Link href={prefix + '/academy/assessments/' + module.id} prefetch={false}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-                          <ClipboardCheck size={16} aria-hidden="true" />
-                          {locale === 'ar' ? 'تقييم الوحدة' : 'Practice Module'}
-                        </Link>
-                      </div>
-                    )}
+                    {assessmentModules.get(module.id) && <ModuleAssessmentCard assessment={assessmentModules.get(module.id)!} locale={locale} />}
                   </div>
                 </details>
               ))}

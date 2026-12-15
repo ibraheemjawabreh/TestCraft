@@ -3,6 +3,7 @@ import { cache } from 'react'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
+import type { AssessmentStatus } from '@/components/assessments/module-assessment-card'
 
 const id = z.string().regex(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i)
 const text = z.string().nullable()
@@ -15,7 +16,7 @@ const catalog = z.array(z.object({
   modules: z.array(z.object({ id, ...title, ...description, lessons: z.array(lesson) })),
 }))
 const study = z.object({ lesson_id: id.nullable(), started: z.boolean(), completed: z.array(id), available: z.array(id) })
-const moduleStatus = z.array(z.object({ id, allowed: z.boolean(), assessment: z.boolean().optional() }))
+const moduleStatus = z.array(z.object({ id, allowed: z.boolean(), assessment: z.boolean().optional(), assessment_info: z.unknown().optional() }))
 export type CatalogPath = z.infer<typeof catalog>[number]
 export type PathStudy = z.infer<typeof study>
 
@@ -54,9 +55,10 @@ export async function readPathAssessmentModules(pathId: string) {
     const client = await createClient()
     const { data, error } = await client.rpc('curriculum_path_status', { p_path: pathId })
     const parsed = moduleStatus.safeParse(data)
-    if (error || !parsed.success) return new Set<string>()
-    return new Set(parsed.data.filter(module => module.allowed && module.assessment).map(module => module.id))
+    if (error || !parsed.success) return new Map<string, AssessmentStatus>()
+    return new Map(parsed.data.flatMap(module => module.assessment_info && typeof module.assessment_info === 'object'
+      ? [[module.id, module.assessment_info as AssessmentStatus] as const] : []))
   } catch {
-    return new Set<string>()
+    return new Map<string, AssessmentStatus>()
   }
 }

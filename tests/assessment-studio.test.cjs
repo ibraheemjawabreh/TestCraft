@@ -97,6 +97,7 @@ test('studio HTTP, grading, manual review, revisions, registry and isolation on 
   let POST
   try {
     Module._load = function(name, parent, ...args) {
+      if (name === 'next/cache') return { revalidateTag() {} }
       if (name === '@/lib/auth/api-auth') return { ...auth, apiUser: async (admin) => {
         if (!current) throw new auth.ApiError(401, 'Authentication required')
         if (admin && current !== 1) throw new auth.ApiError(403, 'Administrator required')
@@ -122,19 +123,24 @@ test('studio HTTP, grading, manual review, revisions, registry and isolation on 
     return response.body
   }
   const legacy = async () => (await db.query(
-    "select (select count(*) from challenges) challenges,(select count(*) from challenge_attempts) attempts,(select count(*) from bug_reports) reports,(select count(*) from xp_transactions) xp,(select count(*) from user_badges) badges"
+    "select (select count(*) from challenges) challenges,(select count(*) from challenge_attempts) attempts,(select count(*) from bug_reports) reports,(select count(*) from xp_transactions) xp,(select count(*) from user_badges ub join badges b on b.id=ub.badge_id where b.badge_key in ('first_bug_report','first_approved_challenge','three_challenges_completed','perfect_bug_hunt','ten_valid_bug_reports')) badges"
   )).rows[0]
   try {
     const migrations = fs.readdirSync('supabase/migrations').filter(name => Number(name.slice(0, 3)) >= 20).sort()
-    const migration = migrations.pop()
-    assert.match(migration, /_assessment_studio\.sql$/u)
+    const migration = migrations.find(name => name.endsWith('_assessment_studio.sql'))
+    assert(migration)
     for (const path of ['tests/fixtures/database.sql', 'tests/fixtures/curriculum-deletion-progress.sql',
-      ...migrations.map(name => 'supabase/migrations/' + name), 'tests/fixtures/student-perf.sql',
+      ...migrations.filter(name => name < migration).map(name => 'supabase/migrations/' + name), 'tests/fixtures/student-perf.sql',
       'tests/fixtures/student-account.sql', 'tests/fixtures/student-challenge-hub.sql']) {
       await db.exec(fs.readFileSync(path, 'utf8').replace(/^\uFEFF/u, ''))
     }
+    // Current assessment access requires completing the module's own published lessons.
+    for (const student of [2, 3]) await db.query("insert into lesson_progress(user_id,lesson_id,status,completed_at) select $1,id,'completed',now() from lessons where module_id=md5('module1-1')::uuid and is_published on conflict(user_id,lesson_id) do update set completed_at=excluded.completed_at,status='completed'", [actor(student)])
     const baseline = await legacy()
     await db.exec(fs.readFileSync('supabase/migrations/' + migration, 'utf8'))
+    for (const later of migrations.filter(name => name > migration)) {
+      await db.exec(fs.readFileSync('supabase/migrations/' + later, 'utf8'))
+    }
     const modules = (await db.query("select id from learning_modules order by learning_path_id,sort_order")).rows
     const module = (await db.query("select md5('module1-1')::uuid id")).rows[0].id
     const other = (await db.query("select md5('module2-1')::uuid id")).rows[0].id
@@ -239,7 +245,7 @@ test('studio HTTP, grading, manual review, revisions, registry and isolation on 
       await assert.rejects(() => asRole('authenticated', 'select curriculum_start_challenge_attempt(id) from challenges limit 1', [], actor(2)), /Challenge unavailable/u)
       await db.query("update challenges set is_required=true where module_id=$1", [module])
       await db.query("update lessons set is_published=true where module_id=$1", [module])
-      await db.query("insert into lesson_progress(user_id,lesson_id,status,completed_at) select $1,id,'completed',now() from lessons where module_id=$2", [actor(3), module])
+      await db.query("insert into lesson_progress(user_id,lesson_id,status,completed_at) select $1,id,'completed',now() from lessons where module_id=$2 on conflict(user_id,lesson_id) do nothing", [actor(3), module])
       const next = await asRole('authenticated', "select curriculum_can_read_module(md5('module1-2')::uuid) available", [], actor(3))
       assert.equal(next[0].available, true)
       const end = await asRole('authenticated', "select curriculum_lesson_navigation(md5('lesson1-1-12')::uuid) data", [], actor(3))

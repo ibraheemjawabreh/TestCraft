@@ -39,7 +39,7 @@ end $$;
 create trigger fixture_profile_identity_guard before update on public.profiles
 for each row execute function public.fixture_profile_identity_guard();
 
-alter table public.badges add column description_ar text;
+alter table public.badges add column if not exists description_ar text;
 alter table public.bug_reports add column lab_template_id uuid;
 grant select(lab_template_id) on public.bug_reports to authenticated;
 update public.bug_reports set reported_severity='Low' where reported_severity is null;

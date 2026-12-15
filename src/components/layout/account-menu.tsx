@@ -8,7 +8,7 @@ import { AccountAvatar } from './account-avatar'
 import type { AccountIdentity } from '@/lib/auth/account-identity'
 import type { Locale } from '@/i18n/config'
 
-export function AccountMenu({ account, locale, admin }: { account: AccountIdentity; locale: Locale; admin: boolean }) {
+export function AccountMenu({ account, locale, admin, adminRole }: { account: AccountIdentity; locale: Locale; admin: boolean; adminRole?: string }) {
   const form = useRef<HTMLFormElement>(null)
   const ar = locale === 'ar'
   const prefix = '/' + locale
@@ -30,12 +30,13 @@ export function AccountMenu({ account, locale, admin }: { account: AccountIdenti
             <AccountAvatar name={account.name} src={account.avatar} className="size-11 text-sm" />
             <span className="min-w-0">
               <span dir="auto" className="block break-words text-base">{account.name}</span>
+              {adminRole && <span className="block text-xs text-primary">{adminRole}</span>}
               {account.email && <bdi className="block break-all text-xs font-normal text-muted-foreground">{account.email}</bdi>}
             </span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator className="mx-0 bg-border" />
           <DropdownMenuItem asChild className={item}>
-            {admin ? (
+            {adminRole ? <Link href={prefix + '/admin/settings'}><UserRound/>{ar?'حسابي':'My Account'}</Link> : admin ? (
               <Link href={prefix + '/admin'} prefetch={false}>
                 <LayoutDashboard aria-hidden="true" />{ar ? 'لوحة الإدارة' : 'Admin dashboard'}
               </Link>
@@ -51,6 +52,7 @@ export function AccountMenu({ account, locale, admin }: { account: AccountIdenti
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator className="mx-0 bg-border" />
+          {adminRole && <DropdownMenuItem asChild className={item}><Link href={prefix+'/website'}><LayoutDashboard/>{ar?'عرض الموقع':'View Website'}</Link></DropdownMenuItem>}
           <DropdownMenuItem className={item + ' text-destructive'} onSelect={() => form.current?.requestSubmit()}>
             <LogOut aria-hidden="true" />{ar ? 'تسجيل الخروج' : 'Sign Out'}
           </DropdownMenuItem>

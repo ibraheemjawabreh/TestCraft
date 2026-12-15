@@ -1,51 +1,40 @@
 import { resolveLocale } from '@/lib/locale'
-import { type ReactNode } from 'react'
-import { type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { requireAdmin } from '@/lib/auth/require-admin'
+import { accountIdentity } from '@/lib/auth/account-identity'
+import { identity } from '@/lib/admin/workspace'
 import { AdminSidebar } from '@/components/admin/admin-sidebar'
 import { AdminTopbar } from '@/components/admin/admin-topbar'
-
-interface AdminLayoutProps {
-  children: ReactNode
-  params: Promise<{
-    locale: string
-  }>
-}
-
-/**
- * Admin Layout (Server Component)
- *
- * Provides a secure wrapper around all /admin routes.
- * Calling `requireAdmin` ensures that ANY route under this layout
- * is inherently protected and inaccessible to non-admins.
- */
-export default async function AdminLayout({ children, params }: AdminLayoutProps) {
-  const { locale: routeLocale } = await params
-  const locale = resolveLocale(routeLocale)
-
-  // 1. Enforce strict admin access server-side
-  const { user } = await requireAdmin(locale)
-
-  // 2. Fetch i18n dictionary for the UI
-  const dictionary = await getDictionary(locale)
-
+import { AccountMenu } from '@/components/layout/account-menu'
+import { ThemeToggle } from '@/components/theme/theme-toggle'
+import { LanguageSwitcher } from '@/components/language/language-switcher'
+export default async function AdminLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode
+  params: Promise<{ locale: string }>
+}) {
+  const locale = resolveLocale((await params).locale)
+  const [{ user, profile }, dictionary, access] = await Promise.all([
+    requireAdmin(locale),
+    getDictionary(locale),
+    identity(locale),
+  ])
+  const account = accountIdentity(user, profile, locale)
+  const role = access?.owner ? (locale === 'ar' ? 'المالك' : 'Owner') : locale === 'ar' ? 'مدير' : 'Administrator'
   return (
-    <div className="admin-shell flex min-h-screen w-full text-foreground transition-colors">
-      {/* Sidebar (Desktop) */}
-      <AdminSidebar dictionary={dictionary} locale={locale} />
-
-      {/* Main content wrapper */}
-      <div className="flex flex-1 flex-col min-w-0 sm:ms-64 transition-all">
-        {/* Topbar */}
-        <AdminTopbar dictionary={dictionary} locale={locale} email={user.email ?? ''} />
-
-        {/* Page Content */}
-        <main className="flex-1 overflow-x-hidden p-6 sm:p-10 animate-fade-in-up">
-          <div className="mx-auto max-w-6xl">
-            {children}
-          </div>
-        </main>
+    <div className="admin-shell min-h-screen bg-background text-foreground">
+      <aside className="fixed inset-y-0 start-0 z-40 hidden w-64 border-e bg-card lg:block">
+        <AdminSidebar locale={locale} />
+      </aside>
+      <div className="min-w-0 lg:ms-64">
+        <AdminTopbar locale={locale}>
+          <LanguageSwitcher dictionary={dictionary} locale={locale} />
+          <ThemeToggle dictionary={dictionary} />
+          <AccountMenu locale={locale} admin account={account} adminRole={role} />
+        </AdminTopbar>
+        <main className="mx-auto max-w-[88rem] p-4 sm:p-6 xl:p-9">{children}</main>
       </div>
     </div>
   )

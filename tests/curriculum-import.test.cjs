@@ -39,9 +39,10 @@ test('real import HTTP handlers and PostgreSQL RPCs: batches, safe re-import, pu
  await pg.exec('alter table public.challenges add column title_en text, add column title_ar text')
  for(const name of fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20).sort())await pg.exec(fs.readFileSync('supabase/migrations/'+name,'utf8').replace(/^\uFEFF/,''))
  // Production progress columns, uniqueness and ownership policies used by ProgressService.
- await pg.exec(`alter table lesson_progress add column status text default 'not_started';
+ await pg.exec(`create type public.module_status as enum ('locked','available','in_progress','completed');
+ alter table lesson_progress add column status text default 'not_started';
  alter table lesson_progress add column started_at timestamptz default now();
- alter table module_progress add column status text,add column completion_percentage integer,add column completed_lessons integer,add column total_lessons integer,add column completed_at timestamptz;
+ alter table module_progress add column status public.module_status,add column completion_percentage integer,add column completed_lessons integer,add column total_lessons integer,add column completed_at timestamptz;
  create unique index import_module_progress on module_progress(user_id,module_id);
  alter table learning_path_progress add column completion_percentage integer,add column completed_modules integer,add column completed_lessons integer,add column completed_challenges integer,add column current_module_id uuid,add column current_lesson_id uuid,add column last_activity_at timestamptz;
  create unique index import_path_progress on learning_path_progress(user_id,learning_path_id);
@@ -163,7 +164,7 @@ test('real import HTTP handlers and PostgreSQL RPCs: batches, safe re-import, pu
   const completed=await completeLessonAndSync(USER,first.id);assert.equal(completed.error,null);assert.equal(completed.data.moduleCompleted,true)
   assert.equal((await q('select status from lesson_progress where lesson_id=$1',[first.id]))[0].status,'completed')
   assert.equal((await completeLessonAndSync(USER,first.id)).error,null)
-  assert.equal((await q("select sum(amount)::int n from xp_transactions where reason='lesson_completed'"))[0].n,10)
+  assert.equal((await q("select coalesce(sum(amount),0)::int n from xp_transactions where reason='lesson_completed'"))[0].n,0)
   nav=(await q('select curriculum_lesson_navigation($1) n',[first.id]))[0].n
   assert.equal(nav.next.available,true);assert.equal(nav.completed,1)
   path=await getLearningPathWithProgress(first.learning_path_id,USER,'en')

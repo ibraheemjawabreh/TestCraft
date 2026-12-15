@@ -1,4 +1,5 @@
 'use client'
+import {useLeaveGuard} from '@/components/admin/leave-guard'
 import { factoryEn, factoryAr } from '@/i18n/factory'
 
 import { useState, useEffect, useRef, useCallback, useTransition } from 'react'
@@ -100,6 +101,7 @@ export function LessonContentStudio({
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
   // Track initial state to detect changes
+  useLeaveGuard(hasUnsavedChanges,locale)
   const lastSavedStateRef = useRef({
     meta,
     contentEn,

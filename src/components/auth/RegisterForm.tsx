@@ -295,7 +295,7 @@ export function RegisterForm({ dictionary, locale, destination }: { dictionary: 
           name="email"
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.email}</FormLabel>
+              <FormLabel htmlFor="email">{dictionary.auth.email}</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Mail
@@ -334,7 +334,7 @@ export function RegisterForm({ dictionary, locale, destination }: { dictionary: 
           name="password"
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.password}</FormLabel>
+              <FormLabel htmlFor="password">{dictionary.auth.password}</FormLabel>
               <FormControl>
                 <PasswordInput
                   {...field}
@@ -361,7 +361,7 @@ export function RegisterForm({ dictionary, locale, destination }: { dictionary: 
           name="confirmPassword"
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.confirmPassword}</FormLabel>
+              <FormLabel htmlFor="confirmPassword">{dictionary.auth.confirmPassword}</FormLabel>
               <FormControl>
                 <PasswordInput
                   {...field}

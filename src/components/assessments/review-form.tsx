@@ -1,5 +1,6 @@
 'use client'
 
+import {useLeaveGuard} from '@/components/admin/leave-guard'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Locale } from '@/i18n/config'
@@ -17,6 +18,7 @@ export function ReviewForm({ attempt, task, revision, score, max, initialFeedbac
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  useLeaveGuard(!saved && (feedback!==initialFeedback || points!==(score==null?'':String(score))),locale)
   const templates = [
     t('Clear, reproducible and supported by evidence.', 'الإجابة واضحة وقابلة لإعادة الإنتاج ومدعومة بأدلة.'),
     t('Add the expected and observed results and clarify the reproduction steps.', 'أضف النتائج المتوقعة والفعلية ووضّح خطوات إعادة الإنتاج.'),

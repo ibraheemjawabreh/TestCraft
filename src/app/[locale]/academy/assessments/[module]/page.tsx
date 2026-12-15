@@ -1,3 +1,4 @@
+import {createClient} from '@/lib/supabase/server'
 import Link from 'next/link'
 import { z } from 'zod'
 import { notFound } from 'next/navigation'
@@ -18,7 +19,11 @@ export default async function AssessmentPage({ params, searchParams }: {
   const { user } = await requireTester(locale, root + '/' + module)
   if (!z.guid().safeParse(module).success) notFound()
   const offset = pageOffset((await searchParams).page)
-  const { data, error } = await assessmentCall<Sheet>(user.id, 'load', module, { offset })
+  const db=await createClient()
+  const [{data,error},{data:generation}]=await Promise.all([
+    assessmentCall<Sheet>(user.id,'load',module,{offset}),
+    db.rpc('qa_draft_generation')
+  ])
   const t = language(locale)
   return <div className="mx-auto max-w-3xl space-y-5">
     <Link href={root} className="text-sm text-primary underline" prefetch={false}>{t('My Assessments', 'تقييماتي')}</Link>
@@ -29,8 +34,8 @@ export default async function AssessmentPage({ params, searchParams }: {
         <p className="text-sm text-muted-foreground">{t('Published version', 'النسخة المنشورة')} {data.version}</p>
         <p>{data.sheet.tasks.length} {t('tasks. Work at your own pace. You can retry whenever you like.', 'مهام. اعمل على وتيرتك ويمكنك إعادة المحاولة متى شئت.')}</p>
       </header>
-      <AttemptForm locale={locale} module={module} version={data.version} tasks={data.sheet.tasks.map(publicTask)}
-        storageKey={['testcraft-assessment', user.id, module, data.version].join(':')} />
+      <AttemptForm key={generation??user.id} locale={locale} module={module} version={data.version} tasks={data.sheet.tasks.map(publicTask)}
+        storageKey={['testcraft-assessment', user.id, module, data.version, generation].filter(Boolean).join(':')} />
       <History rows={data.history} locale={locale} href={root + '/' + module} offset={offset} />
     </>}
   </div>
