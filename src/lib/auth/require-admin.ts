@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { cache } from 'react'
 import type { User } from '@supabase/supabase-js'
 
 import { createClient } from '@/lib/supabase/server'
@@ -26,7 +27,7 @@ export interface AdminAuthContext {
  * @param locale Current route locale for correct redirects.
  * @returns {Promise<AdminAuthContext>} The securely verified user and profile.
  */
-export async function requireAdmin(locale: Locale): Promise<AdminAuthContext> {
+export const requireAdmin = cache(async (locale: Locale): Promise<AdminAuthContext> => {
   const supabase = await createClient()
 
   // 1. Get authenticated user
@@ -58,4 +59,4 @@ export async function requireAdmin(locale: Locale): Promise<AdminAuthContext> {
   }
 
   return { user, profile }
-}
+})

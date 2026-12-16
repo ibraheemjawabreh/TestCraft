@@ -1,4 +1,5 @@
 import React from 'react'
+import {z} from 'zod'
 import {createRoot} from 'react-dom/client'
 import {en} from '../src/i18n/dictionaries/en'
 import {ar} from '../src/i18n/dictionaries/ar'
@@ -14,6 +15,27 @@ import {MyChallengeReports} from '../src/components/academy/challenges/my-challe
 import {ReviewForm} from '../src/components/admin/challenges/review-form'
 const f=(window as any).__FIXTURE__,locale=f.locale as 'en'|'ar',dictionary=locale==='ar'?ar:en
 document.documentElement.dir=locale==='ar'?'rtl':'ltr'
+const pair=z.object({en:z.string(),ar:z.string()})
+const lessonData=z.object({
+ activities:z.array(z.object({
+  id:z.string(),version:z.number(),kind:z.string(),prompt:pair,
+  options:z.array(z.object({id:z.string(),text:pair})).nullish().transform(options=>options??[]),
+  module_assessment:z.literal(false),
+ })),
+ attempts:z.array(z.object({
+  id:z.string(),activity_id:z.string(),status:z.string(),score:z.number().nullable(),
+  feedback:z.object({explanation:pair.optional(),rubric:z.array(pair).optional()}),
+  review_feedback:z.string().nullish().transform(text=>text??undefined),created_at:z.string().optional(),
+ })),
+})
+// Keep one promise across Suspense retries, using the fixture's actual published lesson and attempts.
+async function loadLessonData(lessonId:string){
+ const response=await fetch('/api/academy/activities?lesson='+encodeURIComponent(lessonId))
+ if(!response.ok)throw new Error('Unable to load fixture activities')
+ return z.object({data:lessonData}).parse(await response.json()).data
+}
+const initial:React.ComponentProps<typeof LessonActivities>['initial']=
+ f.view==='lesson'?loadLessonData(z.string().uuid().parse(f.lesson.id)):Promise.resolve(null)
 function DeleteFixture(){
  const [open,setOpen]=React.useState(true),[result,setResult]=React.useState<any>(null)
  return <>
@@ -29,10 +51,13 @@ function App(){
   {f.view==='import'&&<ImportCurriculum locale={locale}/>}
   {f.view==='delete'&&<DeleteFixture/>}
   {f.view==='practice'&&<LessonPracticeEditor lessonId={f.lesson.id} initial={f.practice} updatedAt={f.lesson.updated_at} published={f.lesson.is_published} locale={locale} dictionary={dictionary}/>}
-  {f.view==='lesson'&&<><LessonViewer lesson={f.lesson} dictionary={dictionary} locale={locale}/><LessonActivities lessonId={f.lesson.id} dictionary={dictionary} locale={locale}/></>}
+  {f.view==='lesson'&&<><LessonViewer lesson={f.lesson} dictionary={dictionary} locale={locale}/>
+   <React.Suspense fallback={<p role="status">{dictionary.factory.loading}</p>}>
+    <LessonActivities initial={initial} lessonId={f.lesson.id} dictionary={dictionary} locale={locale}/>
+   </React.Suspense></>}
   {f.view==='lab'&&<><PracticalAppRenderer appKey={f.app} challengeId={f.challenge.id} config={{validEmail:'qa.tester@testcraft.dev',validPassword:'Test@12345'}} dictionary={dictionary} locale={locale}/>
-   <BugReportForm challengeId={f.challenge.id} labTemplateId={null} dictionary={dictionary}/>
-   <MyChallengeReports reports={f.reports} locale={locale} dictionary={dictionary}/></>}
+   <BugReportForm challengeId={f.challenge.id} locale={locale} dictionary={dictionary}/>
+   <MyChallengeReports reports={f.reports} locale={locale} base={'/' + locale + '/academy/challenges/' + f.challenge.id}/></>}
   {f.view==='review'&&<ReviewForm attemptData={f.review} dictionary={dictionary} locale={locale}/>}
  </main>
 }

@@ -17,7 +17,10 @@ test('challenge duplication reuses the same draft and hidden bug seeds for a rep
     then(resolve,reject){const data=table==='hidden_bugs'?bugs.filter(row=>row.challenge_id===this.filter?.value):[];return Promise.resolve({data,error:null}).then(resolve,reject)}}
    return query
   },
-  async rpc(name){assert.equal(name,'curriculum_backup');backups++;return{data:'backup-fixture',error:null}}
+  async rpc(name,args){
+   if(name==='curriculum_admin_challenges')return{data:challenges.filter(row=>row.id===args.p_id),error:null}
+   assert.equal(name,'curriculum_backup');backups++;return{data:'backup-fixture',error:null}
+  }
  }
  Module._load=function(name,parent,...rest){
   if(name==='@/lib/auth/api-auth')return{apiUser:async()=>({db,user:{id:'admin-fixture'}}),checkOrigin(){},ApiError:class extends Error{},apiFailure(error){return Response.json({error:error.message},{status:error.status||400})}}

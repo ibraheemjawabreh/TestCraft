@@ -1,5 +1,6 @@
 'use client'
 
+import {FilterSelect} from '../filter-select'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -13,9 +14,9 @@ import type { Dictionary } from '@/i18n/types'
 type Entity = CurriculumPath | CurriculumModule | CurriculumLesson
 type Kind = 'path' | 'module' | 'lesson'
 
-export function CurriculumWorkspace({ paths, stats, locale, dictionary, readOnly = false }: { paths: CurriculumPath[]; stats: CurriculumStats; locale: 'en' | 'ar'; dictionary: Dictionary; readOnly?: boolean }) {
+export function CurriculumWorkspace({ initialQuery="",initialFilter="all",paths, stats, locale, dictionary, readOnly = false, needsAssessmentReview = [] }: { initialQuery?:string;initialFilter?:string; paths: CurriculumPath[]; stats: CurriculumStats; locale: 'en' | 'ar'; dictionary: Dictionary; readOnly?: boolean; needsAssessmentReview?: string[] }) {
   const ar = locale === 'ar', router = useRouter()
-  const [query, setQuery] = useState(''), [filter, setFilter] = useState('all')
+  const [query, setQuery] = useState(initialQuery), [filter, setFilter] = useState(initialFilter)
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<DeletionTarget | null>(null)
   const [deleted, setDeleted] = useState<DeletionResult | null>(null)
@@ -52,12 +53,13 @@ export function CurriculumWorkspace({ paths, stats, locale, dictionary, readOnly
       <button type="button" className={btn + ' text-destructive'} disabled={busy} aria-label={ar ? `حذف ${e.slug}` : `Delete ${kind} ${e.slug}`} onClick={() => { setError(''); setDeleted(null); setDeleteTarget({ kind, id: e.id }) }}><Trash2 size={14} className="inline" /> {ar ? 'حذف' : 'Delete'}</button>
     </div>
   }
+  const review = new Set(needsAssessmentReview)
   const visiblePaths = paths.filter(p => matches(p) || p.modules.some(m => matches(m) || m.lessons.some(matches)))
   return <section className="space-y-4" aria-label="Curriculum manager">
     <div className="grid grid-cols-3 gap-3">{[[ar ? 'المسارات' : 'Paths', stats.totalPaths], [ar ? 'الوحدات' : 'Modules', stats.totalModules], [ar ? 'الدروس' : 'Lessons', stats.totalLessons]].map(([label, count]) => <div className="admin-surface rounded-xl p-4" key={label}><p className="text-2xl font-bold">{count}</p><p className="text-sm text-muted-foreground">{label}</p></div>)}</div>
     <div className="flex flex-wrap gap-3">
       <input aria-label="Search curriculum" className="min-w-48 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" placeholder={ar ? 'ابحث بالعنوان أو slug' : 'Search by title or slug'} value={query} onChange={e => setQuery(e.target.value)} />
-      <select className={btn} aria-label="Filter curriculum status" value={filter} onChange={e => setFilter(e.target.value)}>{['all', 'draft', 'published', 'archived'].map(s => <option key={s} value={s}>{ar ? ({ all: 'الكل', draft: 'مسودة', published: 'منشور', archived: 'مؤرشف' }[s]) : s}</option>)}</select>
+      <FilterSelect ar={ar} label={ar?'حالة المنهج':'Filter curriculum status'} value={filter} onChange={setFilter} options={ar?{all:'الكل',draft:'مسودة',published:'منشور',archived:'مؤرشف'}:{all:'All',draft:'Draft',published:'Published',archived:'Archived'}}/>
       <button className={btn} disabled={busy || readOnly} onClick={() => setModal({ kind: 'path', mode: 'create' })}><Plus className="inline h-4 w-4" /> {ar ? 'إنشاء مسار' : 'Create path'}</button>
     </div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -70,9 +72,13 @@ export function CurriculumWorkspace({ paths, stats, locale, dictionary, readOnly
       <div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-bold">{ar ? p.title_ar : p.title_en}</h3><p className="text-xs text-muted-foreground">{p.slug} · {p.modules.length} {ar ? 'وحدات' : 'modules'} · {p.modules.reduce((n, m) => n + m.lessons.length, 0)} {ar ? 'دروس' : 'lessons'}</p></div>{controls('path', p, paths, paths.indexOf(p))}</div>
       <button className={btn} disabled={busy || readOnly} onClick={() => setModal({ kind: 'module', mode: 'create', data: { pathId: p.id } })}>{ar ? 'إضافة وحدة' : 'Add module'}</button>
       {p.modules.filter(m => matches(m) || m.lessons.some(matches) || (!!query && matches(p))).map(m => <details key={m.id} className="rounded-xl border border-border p-3" open={!!query || filter !== 'all'}>
-        <summary className="cursor-pointer text-sm font-semibold">{ar ? m.title_ar : m.title_en} <span className="font-normal text-muted-foreground">· {m.lessons.length} {ar ? 'دروس' : 'lessons'}</span></summary>
+        <summary className="cursor-pointer text-sm font-semibold">{ar ? m.title_ar : m.title_en} <span className="font-normal text-muted-foreground">· {m.lessons.length} {ar ? 'دروس' : 'lessons'}</span>
+          {review.has(m.id) && <span className="ms-2 text-primary">{ar ? 'التقييم يحتاج إلى مراجعة' : 'Assessment Needs Review'}</span>}</summary>
         <div className="pt-3 space-y-3">{controls('module', m, p.modules, p.modules.indexOf(m))}
           {m.lessons.filter(l => matches(l) || (!!query && (matches(p) || matches(m)))).map(l => <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border/50 py-3"><div className="min-w-0"><p className="text-sm font-medium">{ar ? l.title_ar : l.title_en}</p><p className="text-xs text-muted-foreground">{l.slug} · {l.estimated_minutes} {ar ? 'دقيقة' : 'min'}</p></div>{controls('lesson', l, m.lessons, m.lessons.indexOf(l))}</div>)}
+          <Link className={btn + ' me-2 inline-block font-semibold text-primary'} href={`/${locale}/admin/curriculum/assessments/${m.id}`} prefetch={false}>
+            {ar ? 'تقييم الوحدة' : 'Module Assessment'}
+          </Link>
           {!readOnly && <Link className={btn + ' inline-block'} href={`/${locale}/admin/lessons/new?pathId=${p.id}&moduleId=${m.id}`}>{ar ? 'إضافة درس' : 'Add lesson'}</Link>}
         </div>
       </details>)}

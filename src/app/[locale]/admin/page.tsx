@@ -1,105 +1,183 @@
-import { resolveLocale } from '@/lib/locale'
 import Link from 'next/link'
-import { ArrowRight, ClipboardCheck } from 'lucide-react'
-
-import { AdminSystemOverview } from '@/components/admin/dashboard/admin-system-overview'
-import { AdminQuickActions } from '@/components/admin/dashboard/admin-quick-actions'
-import { RecentBugReports } from '@/components/admin/dashboard/recent-bug-reports'
-import { RecentUsers } from '@/components/admin/dashboard/recent-users'
-import { MVPChecklist } from '@/components/admin/dashboard/mvp-checklist'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { type Locale } from '@/i18n/config'
-import { getDictionary } from '@/i18n/get-dictionary'
-import { getAdminDashboardOverview } from '@/lib/admin/dashboard'
-
-interface AdminPageProps {
-  params: Promise<{
-    locale: string
-  }>
-}
-
-/**
- * Admin Command Center (Dashboard Overview).
- */
-export default async function AdminOverviewPage({ params }: AdminPageProps) {
-  const { locale: routeLocale } = await params
-  const locale = resolveLocale(routeLocale)
-
-  const dictionary = await getDictionary(locale)
-  const result = await getAdminDashboardOverview()
-  const t = dictionary.admin.dashboard
-
+import {
+  ArrowUpRight,
+  BookOpen,
+  Users,
+  ClipboardCheck,
+  Layers,
+  UserPlus,
+  FileCheck2,
+  Inbox,
+  CheckCircle2,
+} from 'lucide-react'
+import { resolveLocale } from '@/lib/locale'
+import { workspace, type PageProps } from '@/lib/admin/workspace'
+import { language } from '@/lib/assessments/copy'
+import { Recent, Unavailable } from '@/components/admin/workspace'
+export default async function Dashboard({ params }: PageProps) {
+  const locale = resolveLocale((await params).locale),
+    t = language(locale),
+    base = '/' + locale + '/admin/'
+  const data = await workspace(locale, 'dashboard')
+  if (!data) return <Unavailable locale={locale} />
+  const { paths, attempts, participants, assessed, participation, pending, finalized, learners } = data
+  const units = paths.flatMap((p) => p.modules),
+    live = units.filter((m) => m.live)
+  const missing = live.filter((m) => !m.version).length
+  const unpublished =
+    paths.filter((p) => !p.is_active).length +
+    units.filter((m) => !m.published).length +
+    units.reduce((n, m) => n + m.drafts, 0)
+  const items = [
+    [pending, t('Manual tasks to grade', 'مهام بانتظار التصحيح'), 'assessment-reviews'],
+    [
+      missing,
+      t('Published modules without an assessment', 'وحدات منشورة دون تقييم'),
+      'assessments?status=missing',
+    ],
+    [
+      units.filter((m) => m.changed).length,
+      t('Assessment drafts', 'مسودات التقييمات'),
+      'assessments?status=draft',
+    ],
+    [unpublished, t('Unpublished curriculum items', 'عناصر منهج غير منشورة'), 'curriculum?status=draft'],
+    [data.invites, t('Pending invitations', 'دعوات معلّقة'), 'users?tab=invitations'],
+  ] as const
+  const metrics = [
+    [Users, learners, t('Registered learners', 'الطلاب المسجلون')],
+    [Layers, paths.filter((p) => p.is_active).length, t('Published paths', 'المسارات المنشورة')],
+    [BookOpen, live.reduce((n, m) => n + m.lessons, 0), t('Published lessons', 'الدروس المنشورة')],
+    [ClipboardCheck, live.length - missing, t('Published assessments', 'التقييمات المنشورة')],
+  ] as const
+  const links = [
+    [BookOpen, t('Manage learning paths', 'إدارة مسارات التعلّم'), 'curriculum'],
+    [ClipboardCheck, t('Assessment Studio', 'استوديو التقييمات'), 'assessments'],
+    [FileCheck2, t('Review assessments', 'مراجعة التقييمات'), 'assessment-reviews'],
+    [Users, t('Manage users', 'إدارة المستخدمين'), 'users'],
+    [UserPlus, t('Invite administrator', 'دعوة مدير'), 'users?tab=invitations'],
+  ] as const
   return (
-    <div className="space-y-8 animate-fade-in-up">
-      {/* Header section */}
-      <div className="admin-page-heading rounded-2xl p-6 sm:p-8 animate-fade-in-up">
-        <h1 className="font-heading text-3xl md:text-4xl font-bold tracking-tight text-foreground">
-          {t.title}
-        </h1>
-        <p className="mt-2 text-lg max-w-3xl text-muted-foreground">
-          {t.subtitle}
-        </p>
-      </div>
-
-      {!result.data ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-          {t.failedToLoad}
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1>{t('Dashboard', 'لوحة الإدارة')}</h1>
+          <p className="hint mt-1">
+            {t('Learning content, submissions and reviews', 'محتوى التعلّم وتسليمات الطلاب والمراجعات')}
+          </p>
         </div>
-      ) : (
-        <>
-          {/* MVP Readiness & Seeder Checklist */}
-          <MVPChecklist stats={result.data.stats} />
-
-          {/* Priority Review CTA */}
-          {(result.data.stats.pendingReviews > 0 || result.data.stats.pendingReports > 0) && (
-            <Card className="border-[#f97316]/25 bg-[#f97316]/5 shadow-[0_18px_45px_-35px_rgba(234,88,12,0.45)] card-glow-hover animate-fade-in-up stagger-2">
-              <CardContent className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6">
-                <div className="flex items-center gap-4">
-                  <div className="rounded-full bg-[#f97316]/15 p-3">
-                    <ClipboardCheck className="h-6 w-6 text-[#ea580c]" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">{t.pendingReviews}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {result.data.stats.pendingReviews} {t.pendingReviews.toLowerCase()} • {result.data.stats.pendingReports} {t.pendingReports.toLowerCase()}
-                    </p>
-                  </div>
-                </div>
-                <Button asChild size="lg" className="w-full sm:w-auto gap-2">
-                  <Link href={`/${locale}/admin/reviews`}>
-                    {t.openReviewQueue}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Core System Stats */}
-          <AdminSystemOverview dictionary={dictionary} stats={result.data.stats} />
-
-          {/* Quick Actions */}
-          <AdminQuickActions dictionary={dictionary} locale={locale} />
-
-          {/* Recent Activity */}
-          <div className="space-y-4 animate-fade-in-up stagger-5">
-            <h2 className="text-xl font-semibold tracking-tight">{t.recentActivity}</h2>
-            <div className="grid gap-6 xl:grid-cols-2">
-              <RecentBugReports
-                dictionary={dictionary}
-                locale={locale}
-                reports={result.data.recentBugReports}
-              />
-              <RecentUsers
-                dictionary={dictionary}
-                locale={locale}
-                users={result.data.recentUsers}
-              />
+        <Link
+          href={base + 'assessment-reviews'}
+          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"
+        >
+          <Inbox size={17} />
+          {t('Review queue', 'مراجعات التقييمات')} · {pending}
+        </Link>
+      </header>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {metrics.map(([Icon, value, title]) => (
+          <div key={title} className="panel">
+            <div className="flex items-center justify-between gap-2">
+              <strong className="text-3xl tabular-nums">{value}</strong>
+              <Icon className="size-9 rounded-xl bg-primary/10 p-2 text-primary" />
             </div>
+            <p className="hint mt-2">{title}</p>
           </div>
-        </>
-      )}
+        ))}
+      </div>
+      <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
+        <section className="panel">
+          <h2 className="mb-2">{t('Needs attention', 'بحاجة إلى متابعة')}</h2>
+          {items.every(([count]) => !count) && (
+            <p className="hint flex gap-2 py-4">
+              <CheckCircle2 size={18} />
+              {t('All caught up', 'لا توجد مهام معلّقة')}
+            </p>
+          )}
+          {items.map(([count, label, href]) =>
+            count ? (
+              <Link key={label} className="row hover:text-primary" href={base + href}>
+                <span className="flex items-center gap-3">
+                  <b className="tag">{count}</b>
+                  {label}
+                </span>
+                <ArrowUpRight size={16} className="rtl:-scale-x-100" />
+              </Link>
+            ) : null,
+          )}
+        </section>
+        <section className="panel">
+          <h2 className="mb-3">{t('Quick actions', 'إجراءات سريعة')}</h2>
+          <div className="flex flex-wrap gap-2">
+            {links.slice(0, data.owner ? 5 : 4).map(([Icon, title, href]) => (
+              <Link key={href} className="action" href={base + href}>
+                <Icon className="text-primary" size={16} />
+                {title}
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+      <section className="panel">
+        <h2>{t('Curriculum overview', 'نظرة على المنهج')}</h2>
+        {!paths.length && <p className="hint">{t('No paths yet.', 'لا توجد مسارات بعد.')}</p>}
+        {paths.map((p) => {
+          const modules = p.modules.filter((m) => m.live),
+            gaps = modules.filter((m) => !m.version).length
+          const drafts = p.modules.reduce((n, m) => n + m.drafts + Number(!m.published) + Number(m.changed), 0)
+          return (
+            <div className="row" key={p.id}>
+              <div className="min-w-[35%]">
+                <Link
+                  className="font-semibold hover:underline"
+                  href={base + 'curriculum?q=' + encodeURIComponent(p.slug)}
+                >
+                  {locale === 'ar' ? p.title_ar : p.title_en}
+                </Link>
+                <p className="hint">
+                  {modules.length} {t('published modules', 'وحدات منشورة')} ·{' '}
+                  {modules.reduce((n, m) => n + m.lessons, 0)} {t('lessons', 'دروس')} · {modules.length - gaps}{' '}
+                  {t('assessments', 'تقييمات')}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {!p.is_active && <span className="tag">{t('Inactive', 'غير نشط')}</span>}
+                {drafts > 0 && (
+                  <span className="tag">
+                    {drafts} {t('unpublished items', 'عناصر غير منشورة')}
+                  </span>
+                )}
+                <Link
+                  className="text-primary hover:underline"
+                  href={base + 'assessments?path=' + p.id + (gaps ? '&status=missing' : '')}
+                >
+                  {gaps
+                    ? gaps + ' ' + t('missing assessments', 'تقييمات ناقصة')
+                    : t('View assessments', 'عرض التقييمات')}
+                </Link>
+              </div>
+            </div>
+          )
+        })}
+      </section>
+      <section className="panel">
+        <h2>{t('Assessment activity', 'نشاط التقييمات')}</h2>
+        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+          {[
+            [participants, t('Participants', 'المشاركون')],
+            [assessed, t('Distinct assessments', 'تقييمات مختلفة')],
+            [participation, t('Learner–assessment pairs', 'مشاركات فريدة')],
+            [attempts, t('All attempts', 'جميع المحاولات')],
+            [finalized, t('Final results', 'نتائج نهائية')],
+            [pending, t('Pending tasks', 'مهام معلّقة')],
+          ].map(([value, title]) => (
+            <div key={title} className="border-s-2 border-primary/40 ps-3">
+              <b className="text-2xl">{value}</b>
+              <p className="hint">{title}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <Recent rows={data.recent} locale={locale} />
     </div>
   )
 }

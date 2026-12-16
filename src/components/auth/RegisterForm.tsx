@@ -4,13 +4,14 @@ import type { z } from 'zod'
 import { useState, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertCircle, CheckCircle2, Loader2, Mail, User } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Loader2, Mail } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 
 import { registerSchema, type RegisterFormValues } from '@/lib/validations/auth'
+import { withLearningRedirect } from '@/lib/auth/learning-redirect'
 import { createClient } from '@/lib/supabase/client'
 import type { RegistrationMetadata } from '@/types/database'
+import { accountCopy } from '@/i18n/account-copy'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -107,17 +108,18 @@ type FormStatus = 'idle' | 'submitting' | 'email-sent' | 'error'
 interface SuccessCardProps {
   dictionary: any
   locale: string
+  destination?: string
 }
 
-function SuccessCard({ dictionary, locale }: SuccessCardProps) {
+function SuccessCard({ dictionary, locale, destination }: SuccessCardProps) {
   return (
     <div
       className="flex flex-col items-center gap-5 py-4 text-center animate-fade-in"
       role="status"
       aria-live="polite"
     >
-      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cyber-gradient shadow-glow-primary">
-        <Mail className="h-7 w-7 text-white" aria-hidden="true" />
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary">
+        <Mail className="h-7 w-7 text-primary-foreground" aria-hidden="true" />
       </div>
 
       <div className="space-y-2.5">
@@ -131,7 +133,7 @@ function SuccessCard({ dictionary, locale }: SuccessCardProps) {
 
       <div className="flex flex-col w-full gap-3 mt-4">
         <Link
-          href={`/${locale}/login`}
+          href={withLearningRedirect(`/${locale}/login`, destination)}
           className="flex h-11 items-center justify-center rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-medium text-sm w-full"
         >
           {dictionary.auth.goToSignIn}
@@ -162,15 +164,15 @@ function SuccessCard({ dictionary, locale }: SuccessCardProps) {
  *
  * Google sign-up is delegated to OAuthButton (separate component).
  */
-export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: string }) {
-  const router = useRouter()
+export function RegisterForm({ dictionary, locale, destination }: { dictionary: any; locale: string; destination?: string }) {
+  const names = accountCopy(locale === 'ar' ? 'ar' : 'en')
   const [status, setStatus]           = useState<FormStatus>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const form = useForm<z.input<typeof registerSchema>, unknown, RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
-      username: '',
+      displayName: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -191,7 +193,9 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
       const supabase = createClient()
 
       const metadata: RegistrationMetadata = {
-        username: values.username,
+        // The existing trigger owns the unique handle. Keep it independent of the email and display name.
+        username: 'learner_' + crypto.randomUUID().replaceAll('-', '').slice(0, 24),
+        display_name: values.displayName,
         registration_provider: 'email',
       }
 
@@ -203,7 +207,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
         options: {
           data: metadata,
           // Email confirmation link redirects here
-          emailRedirectTo: `${window.location.origin}/auth/callback?locale=${locale}`,
+          emailRedirectTo: withLearningRedirect(`${window.location.origin}/auth/callback?locale=${locale}`, destination),
         },
       })
 
@@ -221,15 +225,14 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
 
       // Case 2: Email confirmation disabled — user is immediately signed in
       if (data.session) {
-        router.push(`/auth/post-login?locale=${locale}`)
-        router.refresh()
+        window.location.assign(withLearningRedirect(`/auth/post-login?locale=${locale}`, destination))
         return
       }
 
       // Fallback: treat as email-sent (edge case)
       setStatus('email-sent')
     },
-    [router],
+    [dictionary, locale, destination],
   )
 
 
@@ -242,6 +245,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
       <SuccessCard
         dictionary={dictionary}
         locale={locale}
+        destination={destination}
       />
     )
   }
@@ -253,7 +257,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
         onSubmit={form.handleSubmit(onSubmit)}
         noValidate
         className="auth-form space-y-4"
-        aria-label="Create account form"
+        aria-label={locale === 'ar' ? 'نموذج إنشاء الحساب' : 'Create account form'}
       >
         {/* ── Auth error banner ──────────────────────────────────────────── */}
         {status === 'error' && errorMessage && (
@@ -271,39 +275,16 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
           </div>
         )}
 
-        {/* ── Username ─────────────────────────────────────────────────── */}
         <FormField
           control={form.control}
-          name="username"
-          render={({ field, fieldState }) => (
+          name="displayName"
+          render={({ field }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.username}</FormLabel>
+              <FormLabel>{names.displayName}</FormLabel>
               <FormControl>
-                <div className="relative">
-                  <User
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/50"
-                    aria-hidden="true"
-                  />
-                  <Input
-                    {...field}
-                    id="username"
-                    type="text"
-                    placeholder="janesmith123"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    disabled={isDisabled}
-                    className={[
-                      'pl-10',
-                      fieldState.error
-                        ? 'border-destructive/60 focus-visible:ring-destructive/30'
-                        : '',
-                    ].join(' ')}
-                    aria-required="true"
-                  />
-                </div>
+                <Input {...field} type="text" dir="auto" autoComplete="name" disabled={isDisabled} aria-required="true" />
               </FormControl>
-              <FormMessage />
+              <FormMessage errorText={names.displayNameInvalid} />
             </FormItem>
           )}
         />
@@ -314,7 +295,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
           name="email"
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.email}</FormLabel>
+              <FormLabel htmlFor="email">{dictionary.auth.email}</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Mail
@@ -324,7 +305,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
                   <Input
                     {...field}
                     id="email"
-                    type="email"
+                    type="email" dir="ltr"
                     placeholder="you@example.com"
                     autoComplete="email"
                     autoCapitalize="none"
@@ -342,7 +323,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
                   />
                 </div>
               </FormControl>
-              <FormMessage />
+              <FormMessage errorText={field.value ? dictionary.validation.invalidEmail : dictionary.validation.required} />
             </FormItem>
           )}
         />
@@ -353,7 +334,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
           name="password"
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.password}</FormLabel>
+              <FormLabel htmlFor="password">{dictionary.auth.password}</FormLabel>
               <FormControl>
                 <PasswordInput
                   {...field}
@@ -369,7 +350,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
               {!fieldState.error && (
                 <PasswordStrengthBar password={watchedPassword} />
               )}
-              <FormMessage />
+              <FormMessage errorText={locale === 'ar' ? 'استخدم 8 أحرف على الأقل، بينها حرف كبير وآخر صغير ورقم ورمز.' : undefined} />
             </FormItem>
           )}
         />
@@ -380,7 +361,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
           name="confirmPassword"
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.confirmPassword}</FormLabel>
+              <FormLabel htmlFor="confirmPassword">{dictionary.auth.confirmPassword}</FormLabel>
               <FormControl>
                 <PasswordInput
                   {...field}
@@ -399,7 +380,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
                   Passwords match
                 </p>
               )}
-              <FormMessage />
+              <FormMessage errorText={locale === 'ar' ? 'أكّد كلمة المرور المطابقة.' : undefined} />
             </FormItem>
           )}
         />
@@ -464,7 +445,7 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
         {/* ── Submit button ─────────────────────────────────────────────── */}
         <Button
           type="submit"
-          variant="gradient"
+          variant="default"
           size="xl"
           className="w-full mt-2"
           disabled={isDisabled}
@@ -488,14 +469,14 @@ export function RegisterForm({ dictionary, locale }: { dictionary: any; locale: 
           provider="google"
           label={dictionary.auth.continueWithGoogle}
           disabled={isDisabled}
-          redirectPath={`/auth/callback?locale=${locale}`}
+          redirectPath={withLearningRedirect(`/auth/callback?locale=${locale}`, destination)}
         />
 
         {/* ── Sign in link ──────────────────────────────────────────────── */}
         <p className="text-center text-sm text-muted-foreground pt-1">
           {dictionary.auth.alreadyHaveAccount}{' '}
           <Link
-            href={`/${locale}/login`}
+            href={withLearningRedirect(`/${locale}/login`, destination)}
             className={[
               'font-semibold text-foreground',
               'underline underline-offset-4 decoration-border',

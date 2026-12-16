@@ -36,12 +36,13 @@ test('real import HTTP handlers and PostgreSQL RPCs: batches, safe re-import, pu
  const q=async(sql,args=[])=>(await pg.query(sql,args)).rows
  const actor=async(id)=>pg.exec("reset role;set role authenticated;set request.jwt.claim.sub='"+id+"'")
  await pg.exec(fs.readFileSync('tests/fixtures/database.sql','utf8'))
+ await pg.exec('alter table public.challenges add column title_en text, add column title_ar text')
  for(const name of fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20).sort())await pg.exec(fs.readFileSync('supabase/migrations/'+name,'utf8').replace(/^\uFEFF/,''))
  // Production progress columns, uniqueness and ownership policies used by ProgressService.
- await pg.exec(`alter table lesson_progress add column status text default 'not_started';
+ await pg.exec(`create type public.module_status as enum ('locked','available','in_progress','completed');
+ alter table lesson_progress add column status text default 'not_started';
  alter table lesson_progress add column started_at timestamptz default now();
- alter table lesson_progress add column last_opened_at timestamptz default now();
- alter table module_progress add column status text,add column completion_percentage integer,add column completed_lessons integer,add column total_lessons integer,add column completed_at timestamptz;
+ alter table module_progress add column status public.module_status,add column completion_percentage integer,add column completed_lessons integer,add column total_lessons integer,add column completed_at timestamptz;
  create unique index import_module_progress on module_progress(user_id,module_id);
  alter table learning_path_progress add column completion_percentage integer,add column completed_modules integer,add column completed_lessons integer,add column completed_challenges integer,add column current_module_id uuid,add column current_lesson_id uuid,add column last_activity_at timestamptz;
  create unique index import_path_progress on learning_path_progress(user_id,learning_path_id);
@@ -53,17 +54,35 @@ test('real import HTTP handlers and PostgreSQL RPCs: batches, safe re-import, pu
  let uid=ADMIN,role='admin',guest=false
  const db={auth:{getUser:async()=>({data:{user:guest?null:{id:uid}},error:null})},
   async rpc(name,args={}){try{const values=Object.values(args).map(v=>v&&typeof v==='object'?JSON.stringify(v):v),params=Object.keys(args).map((k,i)=>k+'=> $'+(i+1)).join(',');return{data:(await q('select public.'+name+'('+params+') result',values))[0].result,error:null}}catch(e){return{data:null,error:{message:e.message,code:e.code}}}},
-  from(table){const filters={};let patch=null,conflict=null,ignore=false
-   const query={select(){return query},limit(){return query},order(){return query},not(){return query},eq(k,v){filters[k]=v;return query},in(k,v){filters[k]=v;return query},
+  from(table){const filters={};let patch=null,conflict=null,ignore=false,head=false,columns='*'
+   const query={select(selection,options){columns=selection??'*';head=!!options?.head;return query},limit(){return query},order(){return query},not(){return query},eq(k,v){filters[k]=v;return query},in(k,v){filters[k]=v;return query},
     upsert(v,o){patch=v;conflict=o.onConflict;ignore=o.ignoreDuplicates;return query},update(v){patch=v;return query},
     single:async()=>{const r=await query;return{data:r.data?.[0]??null,error:r.error}},maybeSingle:async()=>query.single(),
     then(resolve,reject){return(async()=>{try{
      if(table==='profiles')return{data:[{role}],error:null}
-     const keys=Object.keys(filters),params=keys.map((k,i)=>Array.isArray(filters[k])?k+'=any($'+(i+1)+')':k+'=$'+(i+1)).join(' and '),vals=Object.values(filters)
+     const scopeFK={module_progress:{learning_modules:'module_id'},lesson_progress:{lessons:'lesson_id'},
+      challenges:{learning_modules:'module_id'},lessons:{learning_modules:'module_id'},challenge_attempts:{challenges:'challenge_id'}}
+     const column=k=>{
+      if(!k.includes('.'))return k
+      const chain=k.split('.'),field=chain.pop()
+      const follow=(parent,alias,index)=>{
+       if(index===chain.length)return alias+'.'+field
+       const relation=chain[index],fk=scopeFK[parent]?.[relation],next='related'+index
+       if(!fk)throw Error('Unsupported fixture filter '+k)
+       return '(select '+follow(relation,next,index+1)+' from '+relation+' '+next+' where '+next+'.id='+alias+'.'+fk+')'
+      }
+      return follow(table,table,0)
+     }
+     // This import fixture seeds no attempts for embedded challenge selections.
+     // The production-browser fixture exercises both embedded attempt filters.
+     const keys=Object.keys(filters).filter(k=>!['latest','passed'].includes(k.split('.')[0])),params=keys.map((k,i)=>Array.isArray(filters[k])?column(k)+'=any($'+(i+1)+')':column(k)+'=$'+(i+1)).join(' and '),vals=keys.map(k=>filters[k])
      if(patch){const ks=Object.keys(patch),vs=Object.values(patch);if(conflict)await q('insert into '+table+'('+ks.join(',')+') values('+ks.map((_,i)=>'$'+(i+1)).join(',')+') on conflict('+conflict+') '+(ignore?'do nothing':'do update set '+ks.filter(k=>!conflict.split(',').includes(k)).map(k=>k+'=excluded.'+k).join(',')),vs)
       else await q('update '+table+' set '+ks.map((k,i)=>k+'=$'+(i+1)).join(',')+(params?' where '+keys.map((k,i)=>k+'=$'+(ks.length+i+1)).join(' and '):''),[...vs,...vals])
       return{data:null,error:null}}
-     return{data:await q('select * from '+table+(params?' where '+params:''),vals),error:null}
+     // Match the app's top-level projection for the column-restricted challenge table.
+     const projection=table==='challenges'?columns.split(/,(?![^()]*\))/).filter(field=>!field.includes('(')).join(','):'*'
+     const data=await q('select '+projection+' from '+table+(params?' where '+params:''),vals)
+     return head?{data:null,count:data.length,error:null}:{data,error:null}
     }catch(e){return{data:null,error:{message:e.message}}}})().then(resolve,reject)}
    };return query
   }}
@@ -145,7 +164,7 @@ test('real import HTTP handlers and PostgreSQL RPCs: batches, safe re-import, pu
   const completed=await completeLessonAndSync(USER,first.id);assert.equal(completed.error,null);assert.equal(completed.data.moduleCompleted,true)
   assert.equal((await q('select status from lesson_progress where lesson_id=$1',[first.id]))[0].status,'completed')
   assert.equal((await completeLessonAndSync(USER,first.id)).error,null)
-  assert.equal((await q("select sum(amount)::int n from xp_transactions where reason='lesson_completed'"))[0].n,10)
+  assert.equal((await q("select coalesce(sum(amount),0)::int n from xp_transactions where reason='lesson_completed'"))[0].n,0)
   nav=(await q('select curriculum_lesson_navigation($1) n',[first.id]))[0].n
   assert.equal(nav.next.available,true);assert.equal(nav.completed,1)
   path=await getLearningPathWithProgress(first.learning_path_id,USER,'en')

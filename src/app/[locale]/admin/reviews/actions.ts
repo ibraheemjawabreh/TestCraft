@@ -16,7 +16,6 @@ export async function fetchAttemptDetails(locale: Locale, challengeId: string, a
 
 export async function submitQuickReview(locale: Locale, input: SaveReviewInput) {
   try {
-    await requireAdmin(locale)
     const result = await saveAdminAttemptReview(input)
     return result
   } catch (error: any) {

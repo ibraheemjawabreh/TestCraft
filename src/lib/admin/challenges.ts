@@ -3,6 +3,17 @@ import type { Database } from '@/types/database.types'
 import type { ChallengeFormValues } from '@/lib/validations/challenge'
 
 type Challenge = Database['public']['Tables']['challenges']['Row']
+type ChallengeDb = Awaited<ReturnType<typeof createClient>>
+
+export async function readAdminChallenges(db: ChallengeDb, id?: string) {
+  const result = await db.rpc('curriculum_admin_challenges', { p_id: id ?? null })
+  if (result.error?.code !== 'PGRST202') return { data: result.data as Challenge[] | null, error: result.error }
+  // The existing admin route guard and RLS still apply while the migration is pending.
+  let query = db.from('challenges').select('*').order('title', { ascending: true })
+  if (id) query = query.eq('id', id)
+  const fallback = await query
+  return { data: fallback.data as Challenge[] | null, error: fallback.error }
+}
 
 export type WorkflowType = 'legacy' | 'practical'
 export type ChallengeStatus = 'draft' | 'published' | 'archived'
@@ -25,12 +36,9 @@ interface DataResult<T> {
 export async function getAdminChallenges(): Promise<DataResult<ChallengeWithBugCount[]>> {
   const supabase = await createClient()
 
-  const { data: challenges, error: challengesError } = await supabase
-    .from('challenges')
-    .select('*')
-    .order('title', { ascending: true })
+  const { data: challenges, error: challengesError } = await readAdminChallenges(supabase)
 
-  if (challengesError) {
+  if (challengesError || !challenges) {
     return { data: null, error: 'Failed to load challenges.' }
   }
 
@@ -82,17 +90,13 @@ export async function getAdminChallenges(): Promise<DataResult<ChallengeWithBugC
 export async function getAdminChallengeById(id: string): Promise<DataResult<Challenge>> {
   const supabase = await createClient()
 
-  const { data, error } = await supabase
-    .from('challenges')
-    .select('*')
-    .eq('id', id)
-    .single()
+  const { data, error } = await readAdminChallenges(supabase, id)
 
-  if (error) {
+  if (error || !data?.[0]) {
     return { data: null, error: 'Challenge not found.' }
   }
 
-  return { data, error: null }
+  return { data: data[0], error: null }
 }
 
 /**
@@ -138,7 +142,7 @@ export async function createChallenge(input: ChallengeFormValues): Promise<DataR
       workflow_type: 'legacy',
       sort_order: sortOrder,
     })
-    .select()
+    .select('id')
     .single()
 
   if (error) {
@@ -146,7 +150,7 @@ export async function createChallenge(input: ChallengeFormValues): Promise<DataR
     return { data: null, error: `Failed to create challenge: ${error.message || JSON.stringify(error)}` }
   }
 
-  return { data: data as unknown as Challenge, error: null }
+  return getAdminChallengeById(data.id)
 }
 
 /**
@@ -181,7 +185,7 @@ export async function updateChallenge(id: string, input: ChallengeFormValues): P
       is_active: input.is_active,
     })
     .eq('id', id)
-    .select()
+    .select('id')
     .single()
 
   if (error) {
@@ -189,7 +193,7 @@ export async function updateChallenge(id: string, input: ChallengeFormValues): P
     return { data: null, error: `Failed to update challenge: ${error.message || JSON.stringify(error)}` }
   }
 
-  return { data: data as unknown as Challenge, error: null }
+  return getAdminChallengeById(data.id)
 }
 
 /**
@@ -202,12 +206,12 @@ export async function toggleChallengeStatus(id: string, isActive: boolean): Prom
     .from('challenges')
     .update({ is_active: isActive })
     .eq('id', id)
-    .select()
+    .select('id')
     .single()
 
   if (error) {
     return { data: null, error: 'Failed to update challenge status.' }
   }
 
-  return { data, error: null }
+  return getAdminChallengeById(data.id)
 }

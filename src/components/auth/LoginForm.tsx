@@ -6,7 +6,6 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 
 import { loginSchema, type LoginFormValues } from '@/lib/validations/auth'
 import { createClient } from '@/lib/supabase/client'
@@ -24,6 +23,7 @@ import {
 } from '@/components/ui/form'
 import { AuthDivider } from './AuthDivider'
 import { GoogleSignInButton } from './GoogleSignInButton'
+import { withLearningRedirect } from '@/lib/auth/learning-redirect'
 
 // ─── Error Message Mapping ────────────────────────────────────────────────────
 
@@ -44,7 +44,13 @@ const AUTH_ERROR_MAP: Readonly<Record<string, string>> = {
     'Invalid email or password. Please double-check and try again.',
 } as const
 
-function mapAuthError(message: string): string {
+function mapAuthError(message: string, locale: string): string {
+  if (locale === 'ar') {
+    if (message === 'Email not confirmed') return 'تحقّق من بريدك لتأكيد الحساب أولًا.'
+    if (message === 'Too many requests') return 'تكررت المحاولات. انتظر قليلًا ثم حاول مجددًا.'
+    if (message === 'Invalid login credentials' || message === 'Invalid email or password' || message === 'User not found') return 'البريد أو كلمة المرور غير صحيحة.'
+    return 'تعذّر تسجيل الدخول. حاول مجددًا.'
+  }
   return (
     AUTH_ERROR_MAP[message] ??
     'Something went wrong. Please try again or contact support.'
@@ -63,8 +69,7 @@ function mapAuthError(message: string): string {
  * - Google OAuth via GoogleSignInButton
  * - Link to register and forgot-password pages
  */
-export function LoginForm({ dictionary, locale }: { dictionary: any; locale: string }) {
-  const router = useRouter()
+export function LoginForm({ dictionary, locale, destination }: { dictionary: any; locale: string; destination?: string }) {
   const [showPassword, setShowPassword] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
 
@@ -98,14 +103,13 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
     })
 
     if (error) {
-      setAuthError(mapAuthError(error.message))
+      setAuthError(mapAuthError(error.message, locale))
       return
     }
 
     // Refresh server components to pick up the new session cookie, then
     // let the server choose the role-aware landing page.
-    router.refresh()
-    router.push(`/auth/post-login?locale=${locale}`)
+    window.location.assign(withLearningRedirect(`/auth/post-login?locale=${locale}`, destination))
   }
 
   return (
@@ -114,7 +118,7 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
         onSubmit={form.handleSubmit(onSubmit)}
         noValidate // Let Zod handle validation, not the browser
         className="auth-form space-y-5"
-        aria-label="Sign in form"
+        aria-label={locale === 'ar' ? 'نموذج تسجيل الدخول' : 'Sign in form'}
       >
         {/* ── Auth error banner ──────────────────────────────────────────── */}
         {authError !== null && (
@@ -141,12 +145,12 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
           name="email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{dictionary.auth.email}</FormLabel>
+              <FormLabel htmlFor="email">{dictionary.auth.email}</FormLabel>
               <FormControl>
                 <Input
                   {...field}
                   id="email"
-                  type="email"
+                  type="email" dir="ltr"
                   placeholder="you@example.com"
                   autoComplete="email"
                   autoCapitalize="none"
@@ -157,7 +161,7 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
                   aria-required="true"
                 />
               </FormControl>
-              <FormMessage />
+              <FormMessage errorText={field.value ? dictionary.validation.invalidEmail : dictionary.validation.required} />
             </FormItem>
           )}
         />
@@ -170,7 +174,7 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
             <FormItem>
               {/* Label row with inline "Forgot password" link */}
               <div className="flex items-center justify-between">
-                <FormLabel>{dictionary.auth.password}</FormLabel>
+                <FormLabel htmlFor="password">{dictionary.auth.password}</FormLabel>
                 <Link
                   href={`/${locale}/forgot-password`}
                   className={[
@@ -190,7 +194,7 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
                   <Input
                     {...field}
                     id="password"
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? 'text' : 'password'} dir="ltr"
                     placeholder="••••••••"
                     autoComplete="current-password"
                     disabled={isSubmitting}
@@ -210,7 +214,7 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm',
                       'disabled:pointer-events-none',
                     ].join(' ')}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? (locale === 'ar' ? 'إخفاء كلمة المرور' : 'Hide password') : (locale === 'ar' ? 'إظهار كلمة المرور' : 'Show password')}
                     aria-pressed={showPassword}
                   >
                     {showPassword ? (
@@ -221,7 +225,7 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
                   </button>
                 </div>
               </FormControl>
-              <FormMessage />
+              <FormMessage errorText={field.value ? dictionary.validation.passwordTooShort : dictionary.validation.required} />
             </FormItem>
           )}
         />
@@ -259,7 +263,7 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
         {/* ── Submit button ─────────────────────────────────────────────── */}
         <Button
           type="submit"
-          variant="gradient"
+          variant="default"
           size="xl"
           className="w-full mt-2"
           disabled={isSubmitting}
@@ -283,13 +287,14 @@ export function LoginForm({ dictionary, locale }: { dictionary: any; locale: str
           disabled={isSubmitting}
           text={dictionary.auth.continueWithGoogle}
           locale={locale}
+          destination={destination}
         />
 
         {/* ── Register link ─────────────────────────────────────────────── */}
         <p className="text-center text-sm text-muted-foreground pt-1">
           {dictionary.auth.dontHaveAccount}{' '}
           <Link
-            href={`/${locale}/register`}
+            href={withLearningRedirect(`/${locale}/register`, destination)}
             className={[
               'font-semibold text-foreground',
               'underline underline-offset-4 decoration-border',

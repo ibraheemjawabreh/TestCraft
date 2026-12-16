@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useTransition, useEffect } from 'react'
+import { useRef, useState } from 'react'
+import { useLessonProgress } from './lesson-progress'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { CheckCircle2, ArrowRight, Sword, Loader2 } from 'lucide-react'
+import { CheckCircle2, ArrowRight, ClipboardCheck, Loader2 } from 'lucide-react'
 import { actionCompleteLesson } from '@/lib/academy/actions/progress-actions'
 import type { Dictionary } from '@/i18n/types'
 import type { Locale } from '@/i18n/config'
@@ -12,12 +13,13 @@ interface LessonActionsProps {
   lessonId: string
   userId: string
   isCompleted: boolean
-  relatedChallengeId: string | null
+  refreshAssessment: boolean
+  assessmentModule: string | null
   nextLessonId: string | null
   nextLessonAvailable?: boolean
   nextModule?: boolean
   pathId?: string
-  dictionary: Dictionary
+  dictionary: Pick<Dictionary, 'learning'> & { factory: Pick<Dictionary['factory'], 'failed'> }
   locale: Locale
 }
 
@@ -25,7 +27,8 @@ export function LessonActions({
   lessonId,
   userId,
   isCompleted,
-  relatedChallengeId,
+  assessmentModule,
+  refreshAssessment,
   nextLessonId,
   nextLessonAvailable = true,
   nextModule = false,
@@ -34,30 +37,34 @@ export function LessonActions({
   locale,
 }: LessonActionsProps) {
   const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-  const [completed, setCompleted] = useState(isCompleted)
+  const progress = useLessonProgress()
+  const saving = useRef(false)
+  const [isPending, setPending] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const completed = isCompleted || saved
   const [error,setError] = useState<string | null>(null)
 
-  // Prefetch next destinations so navigation is instant
-  useEffect(() => {
-    if (relatedChallengeId) {
-      router.prefetch(`/${locale}/academy/challenges/${relatedChallengeId}`)
-    }
-    if (nextLessonId) {
-      router.prefetch(`/${locale}/academy/lessons/${nextLessonId}`)
-    }
-  }, [relatedChallengeId, nextLessonId, locale, router])
-
-  const handleMarkComplete = () => {
+  const handleMarkComplete = async () => {
+    if (saving.current || completed) return
+    saving.current = true
+    setPending(true)
     setError(null)
-
-    startTransition(async () => {
-      const result = await actionCompleteLesson(userId, lessonId, locale)
-      if (result.error) { setError(dictionary.factory.failed); return }
-      setCompleted(true)
-      // Refresh in background so academy page is up-to-date when user navigates back
-      router.refresh()
-    })
+    try {
+      const result = await actionCompleteLesson(userId, lessonId)
+      if (result.error || !result.data) throw Error()
+      setSaved(true)
+      const nav = await Promise.resolve(result.data.navigation).catch(() => null)
+      if (nav) progress?.confirm(nav)
+      if (!progress || !nav || refreshAssessment || result.data.moduleCompleted ||
+          (nav.next?.id ?? null) !== nextLessonId || !!nav.next?.available !== nextLessonAvailable) {
+        router.refresh()
+      }
+    } catch {
+      setError(dictionary.factory.failed)
+    } finally {
+      saving.current = false
+      setPending(false)
+    }
   }
 
   return (
@@ -68,6 +75,7 @@ export function LessonActions({
           <button
             onClick={handleMarkComplete}
             disabled={isPending}
+            aria-busy={isPending}
             className="flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50"
           >
             {isPending ? (
@@ -84,13 +92,13 @@ export function LessonActions({
           </div>
         )}
 
-        {relatedChallengeId && completed && (
-          <Link
-            href={`/${locale}/academy/challenges/${relatedChallengeId}`}
+        {assessmentModule && (
+          <Link prefetch={false}
+            href={`/${locale}/academy/assessments/${assessmentModule}`}
             className="flex items-center justify-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-5 py-3 text-sm font-semibold text-primary transition-all hover:bg-primary/20"
           >
-            <Sword className="h-4 w-4" aria-hidden="true" />
-            {dictionary.learning.startChallenge}
+            <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+            {locale === 'ar' ? 'تقييم الوحدة' : 'Practice Module'}
           </Link>
         )}
 
@@ -106,14 +114,8 @@ export function LessonActions({
       </div>
 
       {completed && !nextLessonId && <Link className="inline-block text-sm text-primary hover:underline" href={`/${locale}/academy${pathId ? '?path=' + pathId : ''}`}>{locale === 'ar' ? 'العودة إلى مسار التعلم' : 'Back to learning path'}</Link>}
-      {completed && nextLessonId && !nextLessonAvailable && <p className="text-sm text-muted-foreground">{locale === 'ar' ? 'أكمل متطلبات الوحدة الحالية لفتح الوحدة التالية.' : 'Complete the current module requirements to unlock the next module.'}</p>}
+      {isCompleted && nextLessonId && !nextLessonAvailable && <p className="text-sm text-muted-foreground">{locale === 'ar' ? 'أكمل متطلبات الوحدة الحالية لفتح الوحدة التالية.' : 'Complete the current module requirements to unlock the next module.'}</p>}
 
-      {relatedChallengeId && (
-        <div className="rounded-xl border border-primary/15 bg-primary/5 p-5">
-          <p className="mb-1 text-sm font-medium text-foreground">{dictionary.learning.practiceWhatYouLearned}</p>
-          <p className="text-xs text-muted-foreground">{dictionary.learning.challengeAfterLesson}</p>
-        </div>
-      )}
     </div>
   )
 }

@@ -4,8 +4,8 @@ import { requireAdmin } from '@/lib/auth/require-admin'
 import { createClient } from '@/lib/supabase/server'
 import type { Database } from '@/types/database.types'
 import type { AttemptStatus } from '@/types/database'
-import { completeChallengeAndUnlockNext } from '@/lib/academy/services/ProgressService'
-import { awardChallengeXp } from '@/lib/gamification/engine'
+import { apiUser } from '@/lib/auth/api-auth'
+import { reportReviewSchema } from '@/lib/validations/report-review'
 
 type BugReport = Database['public']['Tables']['bug_reports']['Row']
 type ChallengeAttempt = Database['public']['Tables']['challenge_attempts']['Row']
@@ -71,10 +71,14 @@ export async function getAdminAttemptReview(
       return { data: null, error: 'Attempt not found.' }
     }
 
-    const { data: details, error: reportsError } = await supabase.rpc('curriculum_admin_review_details', { p_attempt: attemptId })
-    const reports = (details?.reports || []) as BugReport[]
+    const detailsResult = await supabase.rpc('curriculum_admin_review_details', { p_attempt: attemptId })
+    const legacy = detailsResult.error?.code === 'PGRST202'
+      ? await supabase.from('bug_reports').select('*').eq('attempt_id', attemptId).order('created_at')
+      : null
+    const details = detailsResult.data
+    const reports = (legacy?.data ?? details?.reports ?? []) as BugReport[]
 
-    if (reportsError) {
+    if (legacy ? legacy.error : detailsResult.error) {
       return { data: null, error: 'Failed to fetch bug reports.' }
     }
 
@@ -145,120 +149,20 @@ export interface SaveReviewInput {
 }
 
 export async function saveAdminAttemptReview(input: SaveReviewInput): Promise<DataResult<boolean>> {
-  await requireAdmin('en')
-  try {
-    const supabase = await createClient()
-
-    const { data: { user }, error: userError } = await supabase.auth.getUser()
-    if (userError || !user) {
-      return { data: null, error: 'Unauthorized.' }
-    }
-
-    // Fetch attempt details
-    // Using select('*') to include xp_awarded/awarded_xp columns added in migration 019
-    // which are not yet reflected in the generated database.types.ts
-    const { data: attempt, error: attemptError } = await supabase
-      .from('challenge_attempts')
-      .select('*')
-      .eq('id', input.attemptId)
-      .eq('challenge_id', input.challengeId)
-      .single()
-
-    if (attemptError || !attempt) {
-      console.error('[saveAdminAttemptReview] Attempt fetch error:', attemptError)
-      return { data: null, error: 'Attempt not found.' }
-    }
-
-    // Fetch challenge base_xp_reward
-    const { data: challenge } = await supabase
-      .from('challenges')
-      .select('base_xp_reward')
-      .eq('id', input.challengeId)
-      .single()
-
-    const baseXp = challenge?.base_xp_reward ?? 100
-
-    const now = new Date().toISOString()
-
-    // 1. Update individual bug report statuses and classifications
-    if (input.reportUpdates.length > 0) {
-      const reportUpdateResults = await Promise.all(
-        input.reportUpdates.map((ru) => {
-          let finalStatus = ru.status
-          if (finalStatus === 'Pending') {
-            finalStatus = ru.adminClassification === 'valid_bug'
-              ? 'Reviewed'
-              : input.status === 'approved' ? 'Reviewed' : 'Rejected'
-          }
-
-          const updatePayload: Record<string, any> = { status: finalStatus, admin_feedback: ru.feedback || input.adminFeedback, reviewed_by: user.id, reviewed_at: now }
-
-          if (ru.adminClassification) {
-            updatePayload.admin_classification = ru.adminClassification
-          }
-          if (ru.matchedHiddenBugId !== undefined) {
-            updatePayload.matched_hidden_bug_id = ru.matchedHiddenBugId
-          }
-
-          return supabase
-            .from('bug_reports')
-            .update(updatePayload)
-            .eq('id', ru.id)
-            .eq('attempt_id', input.attemptId)
-        })
-      )
-
-      const reportUpdateError = reportUpdateResults.find((result) => result.error)?.error
-      if (reportUpdateError) {
-        console.error('Update bug report status error:', reportUpdateError)
-        return { data: null, error: 'Failed to update report statuses.' }
-      }
-    }
-
-    // 2. Mark the attempt as reviewed
-    const { error: updateAttemptError } = await supabase
-      .from('challenge_attempts')
-      .update({
-        status: input.status,
-        admin_feedback: input.adminFeedback,
-        is_passed: input.isPassed,
-        reviewed_by: user.id,
-        reviewed_at: now,
-      })
-      .eq('id', input.attemptId)
-      .eq('challenge_id', input.challengeId)
-
-    if (updateAttemptError) {
-      console.error('Update attempt error:', updateAttemptError)
-      return { data: null, error: 'Failed to update attempt.' }
-    }
-
-    // 3. Award XP if approved and not previously awarded
-    const alreadyAwarded = (attempt as any).xp_awarded === true
-    if (input.status === 'approved' && !alreadyAwarded) {
-      // Pass the found bug IDs directly, decoupling XP from report-to-bug 1:1 mapping
-      const foundBugs = input.foundHiddenBugIds ?? input.reportUpdates.map((ru) => ru.matchedHiddenBugId).filter(Boolean) as string[]
-
-      await awardChallengeXp(
-        attempt.user_id,
-        input.attemptId,
-        input.challengeId,
-        challenge?.base_xp_reward ?? 100,
-        foundBugs
-      )
-    }
-
-    // 4. If approved and passed: unlock next module (pass 0 since XP was handled above)
-    if (input.status === 'approved' && input.isPassed) {
-      const progress = await completeChallengeAndUnlockNext(attempt.user_id, input.challengeId, 0)
-      if (progress.error) return { data: null, error: progress.error }
-    }
-
-    return { data: true, error: null }
-  } catch (error) {
-    console.error('saveAdminAttemptReview unexpected error:', error)
-    return { data: null, error: 'An unexpected error occurred.' }
-  }
+  const { db } = await apiUser(true)
+  const parsed = reportReviewSchema.safeParse(input)
+  if (!parsed.success) return { data: null, error: 'Invalid review data.' }
+  const review = parsed.data
+  const found = review.foundHiddenBugIds ?? review.reportUpdates.flatMap(report => report.matchedHiddenBugId ? [report.matchedHiddenBugId] : [])
+  const { data, error } = await db.rpc('curriculum_finalize_challenge_review', {
+    p_attempt: review.attemptId, p_challenge: review.challengeId, p_status: review.status,
+    p_feedback: review.adminFeedback, p_passed: review.isPassed, p_updates: review.reportUpdates, p_found: found,
+  })
+  if (error?.code === 'PGRST202') return { data: null, error: 'Report review migration required.' }
+  if (error?.code === 'PT409') return { data: null, error: 'The review changed. Reload this attempt.' }
+  if (error || !data) return { data: null, error: 'Failed to save the review.' }
+  // Archived reviews must never recalculate current module or path completion.
+  return { data: true, error: null }
 }
 
 /**

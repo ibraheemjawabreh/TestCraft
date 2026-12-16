@@ -62,21 +62,27 @@ export type Database = {
       badges: {
         Row: {
           description: string
+          description_ar: string | null
           icon_url: string | null
           id: string
           name: string
+          name_ar: string | null
         }
         Insert: {
           description: string
+          description_ar?: string | null
           icon_url?: string | null
           id?: string
           name: string
+          name_ar?: string | null
         }
         Update: {
           description?: string
+          description_ar?: string | null
           icon_url?: string | null
           id?: string
           name?: string
+          name_ar?: string | null
         }
         Relationships: []
       }
@@ -85,6 +91,9 @@ export type Database = {
           actual_result: string
           admin_feedback: string | null
           admin_score: number | null
+          admin_classification?: string | null
+          environment?: string
+          evidence_url?: string | null
           attempt_id: string | null
           challenge_id: string | null
           created_at: string | null
@@ -936,6 +945,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      qa_draft_generation: { Args: never; Returns: string | null }
       is_admin: { Args: never; Returns: boolean }
     }
     Enums: {

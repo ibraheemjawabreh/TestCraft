@@ -59,9 +59,9 @@ export const en = {
     arabic: "العربية",
   },
   footer: {
-    brandDescription: "A practical QA learning platform built to help learners become job-ready QA Engineers through lessons, challenges, reports, and intelligent feedback.",
+    brandDescription: "Learn software testing through structured bilingual lessons, practical exercises, module assessments, and useful feedback.",
     madeBy: "Made by {creator}",
-    creatorRole: "Computer Engineering Student & Builder of {site}",
+    creatorRole: "Specialized in Web Development, Mobile Application Development, and Software Quality Assurance (QA).",
     contact: "Contact",
     usefulLinks: "Useful Links",
     academy: "Academy",

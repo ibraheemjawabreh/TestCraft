@@ -1,0 +1,103 @@
+import Link from 'next/link'
+import type { Metadata } from 'next'
+import { Activity, Award, BookOpen, FileText, Layers, Pencil, ClipboardCheck } from 'lucide-react'
+import { AcademyLayout } from '@/components/academy/academy-layout'
+import { Achievements } from '@/components/learning/achievements'
+import { readLearningSnapshot } from '@/lib/learning/data'
+import { AccountAvatar } from '@/components/layout/account-avatar'
+import { accountCopy } from '@/i18n/account-copy'
+import { getDictionary } from '@/i18n/get-dictionary'
+
+import { accountIdentity, isGeneratedUsername } from '@/lib/auth/account-identity'
+import { requireTester } from '@/lib/auth/require-tester'
+import { resolveLocale } from '@/lib/locale'
+
+
+type Props = { params: Promise<{ locale: string }> }
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const locale = resolveLocale((await params).locale)
+  return { title: accountCopy(locale).profile, robots: { index: false } }
+}
+
+export default async function ProfilePage({ params }: Props) {
+  const locale = resolveLocale((await params).locale)
+  const prefix = '/' + locale
+  const [dictionary, { user, profile }, { data: snapshot }] = await Promise.all([
+    getDictionary(locale), requireTester(locale, prefix + '/profile'), readLearningSnapshot(),
+  ])
+  const labels = accountCopy(locale)
+  const account = accountIdentity(user, profile, locale)
+
+  const format = new Intl.NumberFormat(locale)
+  const metrics = [
+    { label: labels.lessons, value: snapshot?.completed ?? null, icon: BookOpen },
+    { label: labels.paths, value: snapshot?.completed_paths ?? null, icon: Layers },
+    { label: locale === 'ar' ? 'التقييمات المرسلة' : 'Submitted assessments', value: snapshot?.submitted_assessments ?? null, icon: ClipboardCheck },
+    { label: labels.badges, value: snapshot?.achievements.filter(badge => badge.earned || badge.earned_at).length ?? null, icon: Award },
+  ]
+  const history = [
+    { label: labels.reports, href: '/academy/reports', icon: FileText },
+    { label: labels.activity, href: '/academy/activity', icon: Activity },
+    { label: labels.workspace, href: '/academy', icon: BookOpen },
+  ]
+  const customUsername = profile.username.trim() && !isGeneratedUsername(profile.username, user.id)
+
+  return (
+    <AcademyLayout dictionary={dictionary} locale={locale} account={account}>
+      <div className="mx-auto max-w-5xl space-y-8">
+        <section className="academy-hero rounded-2xl px-5 py-8 sm:px-8 sm:py-10">
+          <p className="mb-5 text-xs font-bold uppercase tracking-wider text-primary">{labels.profile}</p>
+          <div className="flex flex-wrap items-center gap-5">
+            <AccountAvatar name={account.name} src={account.avatar} className="size-20 text-2xl ring-2 ring-primary/50 sm:size-24" />
+            <div className="min-w-0 flex-1 basis-44">
+              <h1 dir="auto" className="break-words font-heading text-3xl font-bold sm:text-4xl">{account.name}</h1>
+              <p className="mt-2 text-sm text-muted-foreground">{labels.learner}
+                {customUsername && <> · <bdi>@{profile.username}</bdi></>}
+              </p>
+            </div>
+            <Link href={prefix + '/settings'} prefetch={false}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <Pencil size={16} aria-hidden="true" />{labels.edit}
+            </Link>
+          </div>
+        </section>
+
+        <section aria-labelledby="learning-overview" className="space-y-3">
+          <h2 id="learning-overview" className="font-heading text-xl font-semibold">{labels.overview}</h2>
+          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {metrics.map(({ label, value, icon: Icon }) => value === null ? null : (
+              <div className="rounded-xl border border-border bg-card p-4" key={label}>
+                <dt className="flex items-start gap-2 text-sm leading-snug text-muted-foreground">
+                  <Icon size={17} className="shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />{label}
+                </dt>
+                <dd className="mt-2 text-2xl font-bold">{format.format(value)}</dd>
+              </div>
+            ))}
+          </dl>
+          {!snapshot && <p role="status" className="text-sm text-muted-foreground">{dictionary.academy.failedToLoad}</p>}
+        </section>
+
+        {snapshot ? (
+          <Achievements badges={snapshot.achievements} locale={locale} />
+        ) : (
+          <section aria-label={labels.badges} className="rounded-xl border border-border p-4">
+            <p role="status" className="text-sm text-muted-foreground">{dictionary.academy.failedToLoad}</p>
+          </section>
+        )}
+
+        <section className="space-y-3 border-t border-border pt-5" aria-labelledby="learning-history">
+          <h2 id="learning-history" className="font-heading text-xl font-semibold">{labels.history}</h2>
+          <ul className="flex flex-wrap gap-3">
+            {history.map(({ label, href, icon: Icon }) => <li key={href}>
+              <Link href={prefix + href} prefetch={false}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium hover:border-primary/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <Icon size={16} aria-hidden="true" />{label}
+              </Link>
+            </li>)}
+          </ul>
+        </section>
+      </div>
+    </AcademyLayout>
+  )
+}
