@@ -83,7 +83,7 @@ async function main() {
     )
   const before = fingerprint()
   await fresh()
-  assert.equal((await qa('designate', { p_confirmation: 'TEST ' + id })).ok, true)
+  assert.equal((await qa('designate', { p_confirmation: 'TEST' })).ok, true)
   assert.equal(lessons.length, 12)
   for (const lesson of lessons) await complete(lesson)
   assert.equal((await snapshot()).completed, 12)

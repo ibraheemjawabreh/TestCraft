@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState } from 'react'
+import { useLessonProgress } from './lesson-progress'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { CheckCircle2, ArrowRight, ClipboardCheck, Loader2 } from 'lucide-react'
 import { actionCompleteLesson } from '@/lib/academy/actions/progress-actions'
@@ -11,6 +13,7 @@ interface LessonActionsProps {
   lessonId: string
   userId: string
   isCompleted: boolean
+  refreshAssessment: boolean
   assessmentModule: string | null
   nextLessonId: string | null
   nextLessonAvailable?: boolean
@@ -25,6 +28,7 @@ export function LessonActions({
   userId,
   isCompleted,
   assessmentModule,
+  refreshAssessment,
   nextLessonId,
   nextLessonAvailable = true,
   nextModule = false,
@@ -32,18 +36,35 @@ export function LessonActions({
   dictionary,
   locale,
 }: LessonActionsProps) {
-  const [isPending, startTransition] = useTransition()
-  const [completed, setCompleted] = useState(isCompleted)
+  const router = useRouter()
+  const progress = useLessonProgress()
+  const saving = useRef(false)
+  const [isPending, setPending] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const completed = isCompleted || saved
   const [error,setError] = useState<string | null>(null)
 
-  const handleMarkComplete = () => {
+  const handleMarkComplete = async () => {
+    if (saving.current || completed) return
+    saving.current = true
+    setPending(true)
     setError(null)
-
-    startTransition(async () => {
-      const result = await actionCompleteLesson(userId, lessonId, locale)
-      if (result.error) { setError(dictionary.factory.failed); return }
-      setCompleted(true)
-    })
+    try {
+      const result = await actionCompleteLesson(userId, lessonId)
+      if (result.error || !result.data) throw Error()
+      setSaved(true)
+      const nav = await Promise.resolve(result.data.navigation).catch(() => null)
+      if (nav) progress?.confirm(nav)
+      if (!progress || !nav || refreshAssessment || result.data.moduleCompleted ||
+          (nav.next?.id ?? null) !== nextLessonId || !!nav.next?.available !== nextLessonAvailable) {
+        router.refresh()
+      }
+    } catch {
+      setError(dictionary.factory.failed)
+    } finally {
+      saving.current = false
+      setPending(false)
+    }
   }
 
   return (
@@ -54,6 +75,7 @@ export function LessonActions({
           <button
             onClick={handleMarkComplete}
             disabled={isPending}
+            aria-busy={isPending}
             className="flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50"
           >
             {isPending ? (
@@ -92,7 +114,7 @@ export function LessonActions({
       </div>
 
       {completed && !nextLessonId && <Link className="inline-block text-sm text-primary hover:underline" href={`/${locale}/academy${pathId ? '?path=' + pathId : ''}`}>{locale === 'ar' ? 'العودة إلى مسار التعلم' : 'Back to learning path'}</Link>}
-      {completed && nextLessonId && !nextLessonAvailable && <p className="text-sm text-muted-foreground">{locale === 'ar' ? 'أكمل متطلبات الوحدة الحالية لفتح الوحدة التالية.' : 'Complete the current module requirements to unlock the next module.'}</p>}
+      {isCompleted && nextLessonId && !nextLessonAvailable && <p className="text-sm text-muted-foreground">{locale === 'ar' ? 'أكمل متطلبات الوحدة الحالية لفتح الوحدة التالية.' : 'Complete the current module requirements to unlock the next module.'}</p>}
 
     </div>
   )

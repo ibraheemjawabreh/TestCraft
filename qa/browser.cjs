@@ -47,7 +47,7 @@ async function main() {
     await panel.getByRole('textbox').fill(target.email)
     await panel.getByText('Find learner').click()
     await expect(panel).toContainText(id)
-    await panel.getByRole('textbox').fill('TEST ' + id)
+    await panel.getByRole('textbox').fill('TEST')
     await p.screenshot({ path: '.test-output/qa-designate.png' })
     await panel.getByText('Approve designation').click()
     await expect(panel).toHaveCount(0)

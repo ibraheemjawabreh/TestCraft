@@ -7,8 +7,10 @@ import { readPathStudy } from './data'
 export async function launchLearning(locale: Locale, slug: string | null = null): Promise<never> {
   const prefix = '/' + locale
   const path = prefix + '/learning-paths/' + encodeURIComponent(slug ?? '')
-  await requireTester(locale, slug === null ? prefix + '/learn' : path + '/start')
-  const study = await readPathStudy(slug)
+  const [, study] = await Promise.all([
+    requireTester(locale, slug === null ? prefix + '/learn' : path + '/start'),
+    readPathStudy(slug),
+  ])
   if (study?.lesson_id) redirect(prefix + '/academy/lessons/' + study.lesson_id)
   redirect(slug === null ? prefix + '/academy' : path)
 }

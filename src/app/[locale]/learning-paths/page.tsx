@@ -20,8 +20,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LearningPathsPage({ params }: Props) {
   const locale = resolveLocale((await params).locale)
   const t = marketingCopy(locale)
-  const { user, profile } = await requireTester(locale, `/${locale}/learning-paths`)
-  const [paths, dictionary] = await Promise.all([readCatalog(), getDictionary(locale)])
+  const [{ user, profile }, paths, dictionary] = await Promise.all([
+    requireTester(locale, `/${locale}/learning-paths`), readCatalog(), getDictionary(locale),
+  ])
   return (
     <AcademyLayout locale={locale} dictionary={dictionary} account={accountIdentity(user, profile, locale)}>
       <div className={s.catalog}>

@@ -53,14 +53,27 @@ export async function markLessonInProgress(
 /**
  * Mark a lesson as completed. Triggers module progress sync.
  */
-export async function completeLessonAndSync(userId: string, lessonId: string): Promise<Result<{ moduleCompleted: boolean }>> {
+export async function completeLessonAndSync(userId: string, lessonId: string): Promise<Result<{ moduleCompleted: boolean; navigation: Promise<{ completed: number; total: number; next: { id: string; available: boolean } | null } | null> }>> {
   try {
     const db = await createClient()
     const { data: { user } } = await db.auth.getUser()
     if (!user || user.id !== userId) return { data: null, error: 'Unauthorized' }
     // One transaction persists lesson and parent progress, and checks educational achievements.
     const { data, error } = await db.rpc('curriculum_complete_lesson', { p_lesson: lessonId })
-    return error ? { data: null, error: 'Failed to complete lesson.' } : { data, error: null }
+    if (error || !data) return { data: null, error: 'Failed to complete lesson.' }
+    // Only refresh the caller's navigation. A read failure cannot undo the committed write.
+    const navigation = (async () => {
+      try {
+        const result = await db.rpc('curriculum_lesson_navigation', { p_lesson: lessonId })
+        const nav = result.data
+        if (!result.error && nav && Number.isInteger(nav.completed) && Number.isInteger(nav.total)) {
+          return { completed: nav.completed, total: nav.total,
+            next: nav.next ? { id: nav.next.id, available: nav.next.available === true } : null }
+        }
+      } catch { /* The client falls back to refreshing the route. */ }
+      return null
+    })()
+    return { data: { moduleCompleted: data.moduleCompleted, navigation }, error: null }
   } catch { return { data: null, error: 'Failed to complete lesson.' } }
 }
 

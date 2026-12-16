@@ -9,16 +9,16 @@ export async function POST(request: Request) {
     checkOrigin(request, { allowIncomingHost: true })
     const { lessonId, hasProgress } = input.parse(JSON.parse(await readRequestText(request, 1024)))
     const { db, user } = await apiUser()
-    const [profile, { data: lesson, error }] = await Promise.all([
+    const [profile, { data: lesson, error }, gate] = await Promise.all([
       db.from('profiles').select('role').eq('id', user.id).single(),
       db.from('lessons').select('id,module_id')
         .eq('id', lessonId).eq('is_published', true).is('archived_at', null).maybeSingle(),
+      db.rpc('curriculum_can_read_lesson', { p_lesson: lessonId }),
     ])
     if (profile.error || !['tester', 'student'].includes(profile.data?.role)) throw new ApiError(403, 'Student required')
     if (error || !lesson) throw new ApiError(404, 'Lesson unavailable')
     if (lesson.module_id) {
-      const { data: allowed, error: gateError } = await db.rpc('curriculum_can_read_lesson', { p_lesson: lessonId })
-      if (gateError || !allowed) throw new ApiError(403, 'Lesson unavailable')
+      if (gate.error || !gate.data) throw new ApiError(403, 'Lesson unavailable')
     }
     const result = await markLessonInProgress(user.id, lessonId, hasProgress, db)
     if (result.error) throw new ApiError(500, result.error)

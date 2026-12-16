@@ -1,3 +1,7 @@
+import { Suspense } from 'react'
+import { LessonProgress, PathProgress } from '@/components/academy/learning/lesson-progress'
+import { readActivities } from '@/lib/academy/activities'
+import { getVerifiedViewer } from '@/lib/auth/viewer'
 import { resolveLocale } from '@/lib/locale'
 import { LessonActivities } from '@/components/academy/learning/lesson-activities'
 import Link from 'next/link'
@@ -22,11 +26,14 @@ export default async function TesterLessonPage({
   const { locale: routeLocale, id } = await params
   const locale = resolveLocale(routeLocale)
 
-  const dictionary = await getDictionary(locale)
-  const { user } = await requireTester(locale)
+  const viewer = getVerifiedViewer()
+  const verifiedId = viewer.then(context => context?.user.id ?? null)
+  // Start the scoped exercise read with progress. On failure the client can retry.
+  const exercises = viewer.then(context => context ? readActivities(context.db, id, context.user.id) : null).catch(() => null)
+  const [dictionary, { user }, lessonResult] = await Promise.all([
+    getDictionary(locale), requireTester(locale), getLessonWithModuleGate(verifiedId, id, locale),
+  ])
   const isRtl = locale === 'ar'
-
-  const lessonResult = await getLessonWithModuleGate(user.id, id, locale)
 
   if (!lessonResult.data) {
     if (lessonResult.error === 'module_locked') {
@@ -58,8 +65,9 @@ export default async function TesterLessonPage({
   const { lesson, progress, navigation: navigationResult } = lessonResult.data
   const navigation = navigationResult.data
   const nextLessonId = navigation?.next?.id ?? null
-  const assessment = navigation?.assessment && lesson.module_id
-    ? (await readPathAssessmentModules(lesson.learning_path_id)).get(lesson.module_id) : null
+  const assessments = navigation?.assessment && lesson.module_id ? await readPathAssessmentModules(lesson.learning_path_id) : null
+  const assessment = lesson.module_id ? assessments?.get(lesson.module_id) : null
+  const { questions, loading, failed, retry, noQuestions, moduleAssessment, shortAnswer, submit, needsReview, correct, incorrect, history, status, tryIt } = dictionary.factory
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -85,19 +93,24 @@ export default async function TesterLessonPage({
         {navigation?.previous ? <Link className="text-primary hover:underline" href={`/${locale}/academy/lessons/${navigation.previous.id}`}>{locale === 'ar' ? 'الدرس السابق' : 'Previous lesson'}</Link> : <span />}
         <div className="flex gap-3"><Link href={`/en/academy/lessons/${id}`} lang="en" aria-current={locale === 'en' ? 'page' : undefined}>English</Link><Link href={`/ar/academy/lessons/${id}`} lang="ar" aria-current={locale === 'ar' ? 'page' : undefined}>العربية</Link></div>
       </nav>
-      {navigation && <div className="space-y-2"><p className="text-sm text-muted-foreground">{locale === 'ar' ? 'تقدم المسار' : 'Path progress'}: {navigation.completed}/{navigation.total}</p><progress aria-label={locale === 'ar' ? 'تقدم التعلم' : 'Learning progress'} className="w-full" max={Math.max(1, navigation.total)} value={navigation.completed} /></div>}
+      <LessonProgress key={user.id + lesson.id + String(lesson.is_completed)}>
+      {navigation && <PathProgress locale={locale} initial={{completed:navigation.completed,total:navigation.total}} />}
       {navigationResult.error && <p role="alert" className="text-sm text-destructive">{locale === 'ar' ? 'تعذر تحميل التنقل. يرجى إعادة المحاولة.' : 'Could not load lesson navigation. Please retry.'}</p>}
       {/* Lesson Content */}
       <LessonViewer lesson={lesson} dictionary={dictionary} locale={locale} />
 
-      <LessonActivities lessonId={lesson.id} locale={locale} dictionary={{ factory: dictionary.factory }} />
+      <Suspense key={lesson.id} fallback={<p role="status">{loading}</p>}>
+      <LessonActivities initial={exercises} lessonId={lesson.id} locale={locale}
+        dictionary={{ factory: { questions, loading, failed, retry, noQuestions, moduleAssessment, shortAnswer, submit, needsReview, correct, incorrect, history, status, tryIt } }} />
+      </Suspense>
 
       {/* Actions */}
-      <LessonActions
+      <LessonActions key={lesson.id}
         lessonId={lesson.id}
         userId={user.id}
         isCompleted={lesson.is_completed}
         assessmentModule={null}
+        refreshAssessment={!!navigation?.assessment}
         nextLessonId={nextLessonId}
         nextLessonAvailable={navigation?.next?.available ?? false}
         nextModule={!!navigation?.next && navigation.next.module_id !== lesson.module_id}
@@ -105,6 +118,7 @@ export default async function TesterLessonPage({
         dictionary={{ learning: dictionary.learning, factory: { failed: dictionary.factory.failed } }}
         locale={locale}
       />
+      </LessonProgress>
       {assessment && <ModuleAssessmentCard assessment={assessment} locale={locale} />}
     </div>
   )

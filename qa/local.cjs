@@ -39,7 +39,7 @@ if (require.main === module) {
     throw Error('QA already initialized. No existing data changed.')
   const migrations = fs
     .readdirSync('supabase/migrations')
-    .filter((n) => Number(n.slice(0, 3)) >= 20 && n <= '20261214153000_qa_lifecycle.sql')
+    .filter((n) => Number(n.slice(0, 3)) >= 20 && n <= '20261215143000_qa_oauth_and_reasons.sql')
     .sort()
   const fixture = read('tests/fixtures/database.sql')
   const account = read('tests/fixtures/student-account.sql')

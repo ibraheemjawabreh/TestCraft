@@ -128,6 +128,24 @@
 }
 
 
+.link-feedback {
+  position: absolute;
+  inset-inline: 12%;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: hsl(var(--primary));
+}
+a:has(> .link-feedback) { position: relative; cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  .link-feedback { animation: link-pending 680ms ease-in-out 80ms infinite alternate both; }
+}
+@keyframes link-pending {
+  from { transform: scaleX(.2); opacity: .45; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
 @layer components {
 .admin-shell { overflow-wrap:anywhere; }
 .admin-shell :is(a,button,input,select,textarea,summary):focus-visible { outline:2px solid hsl(var(--ring));outline-offset:3px }
@@ -160,7 +178,7 @@
   .stagger-8 { animation-delay: 640ms; }
 
   .hover-lift {
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 180ms ease-out;
   }
   .hover-lift:hover {
     transform: translateY(-3px);
@@ -195,18 +213,18 @@
     position: relative;
     height: 100%;
     border-radius: 9999px;
-    transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: width 260ms ease-out;
   }
   .progress-bar-fill::after {
     content: '';
     position: absolute;
     inset: 0;
     background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
-    animation: progress-shine 2.5s ease-in-out infinite;
+    animation: progress-shine 1.2s ease-out 1;
   }
 
   .card-glow-hover {
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 180ms ease-out, box-shadow 180ms ease-out;
   }
   .card-glow-hover:hover {
     box-shadow: 0 20px 50px -20px rgba(249, 115, 22, 0.25), 0 0 0 1px rgba(249, 115, 22, 0.1);

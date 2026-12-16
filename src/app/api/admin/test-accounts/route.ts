@@ -30,18 +30,23 @@ export async function POST(request: Request) {
     const b = parsed.data
     const db = createServiceClient()
     if (b.action === 'lookup') {
-      if (!isolatedQA()) return reply({ error: 'forbidden' }, 403)
+      if (!canDesignateTestAccount()) return reply({ error: 'forbidden', reason: 'forbidden' }, 403)
       const result = await db.rpc('qa_accounts', {
         p_actor: user.id,
         p_action: 'lookup',
         p_confirmation: b.email,
       })
-      return result.data?.id ? reply(result.data, 200) : reply({ error: 'protected' }, 403)
+      if (result.error) return reply({ error: 'unavailable', reason: 'unavailable' }, 503)
+      if (result.data?.id) return reply(result.data, 200)
+      const err = result.data?.error === 'forbidden' ? 'forbidden' : result.data?.error || 'protected'
+      const reason = result.data?.reason || (err === 'forbidden' ? 'forbidden' : 'protected')
+      return reply({ error: err, reason }, err === 'ineligible' ? 409 : 403)
     }
     if (b.action === 'create' || b.action === 'designate') {
-      if (b.action === 'create' ? !isolatedQA() : !canDesignateTestAccount()) return reply({error:'forbidden'},403)
+      if (b.action === 'create' ? !isolatedQA() : !canDesignateTestAccount())
+        return reply({ error: 'forbidden', reason: 'forbidden' }, 403)
       const check = await db.rpc('qa_accounts', { p_actor: user.id, p_action: 'list' })
-      if (!check.data?.accounts || check.error) return reply({ error: 'forbidden' }, 403)
+      if (!check.data?.accounts || check.error) return reply({ error: 'forbidden', reason: 'forbidden' }, 403)
       let id: string
       if (b.action === 'create') {
         const email = 'qa-' + crypto.randomUUID() + '@example.test'
@@ -49,19 +54,35 @@ export async function POST(request: Request) {
         if (created.error || !created.data.user) return reply({ error: 'creation' }, 409)
         id = created.data.user.id
       } else {
-        if(b.confirmation!=='TEST '+b.id) return reply({error:'invalid'},400)
-        const eligible=await db.rpc('qa_accounts',{p_actor:user.id,p_action:'lookup',p_confirmation:b.email})
-        if(eligible.error || eligible.data?.id!==b.id) return reply({error:'protected'},403)
-        id=b.id
+        if (b.confirmation !== 'TEST') return reply({ error: 'invalid', reason: 'confirmation_required' }, 400)
+        const eligible = await db.rpc('qa_accounts', { p_actor: user.id, p_action: 'lookup', p_confirmation: b.email })
+        if (eligible.error) return reply({ error: 'unavailable', reason: 'unavailable' }, 503)
+        if (eligible.data?.id !== b.id) {
+          return reply(
+            {
+              error: eligible.data?.error || 'protected',
+              reason: eligible.data?.reason || 'protected',
+            },
+            eligible.data?.error === 'ineligible' ? 409 : 403,
+          )
+        }
+        id = b.id
       }
       const result = await db.rpc('qa_accounts', {
         p_actor: user.id,
         p_action: b.action,
         p_target: id,
-        p_confirmation: b.action === 'create' ? 'TEST ' + id : b.confirmation,
+        p_confirmation: 'TEST',
       })
       if (!result.data?.ok || result.error)
-        return reply({ error: b.action === 'create' ? 'incomplete' : 'protected', id }, 409)
+        return reply(
+          {
+            error: b.action === 'create' ? 'incomplete' : result.data?.error || 'protected',
+            reason: result.data?.reason || 'protected',
+            id,
+          },
+          409,
+        )
       return reply({ ok: true }, 200)
     }
     const { data, error } = await db.rpc('qa_accounts', {

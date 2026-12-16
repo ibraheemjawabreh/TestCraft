@@ -5,8 +5,7 @@ import { Achievements } from '@/components/learning/achievements'
 
 export default async function AcademyBadgesPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = resolveLocale((await params).locale)
-  await requireTester(locale)
-  const { data } = await readLearningSnapshot()
+  const [, { data }] = await Promise.all([requireTester(locale), readLearningSnapshot()])
   return data ? <div className="mx-auto max-w-6xl"><h1 className="mb-6 font-heading text-3xl font-bold">{locale === 'ar' ? 'إنجازاتي' : 'My Achievements'}</h1>
     <Achievements badges={data.achievements} locale={locale} /></div>
     : <p role="status">{locale === 'ar' ? 'تعذّر تحميل الإنجازات.' : 'Could not load achievements.'}</p>

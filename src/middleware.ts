@@ -105,6 +105,13 @@ async function handleSupabaseAuth(
     return NextResponse.redirect(loginUrl)
   }
 
+  // Admin layouts/pages and API handlers verify the user and role themselves.
+  // Refresh cookies here without adding a second Auth round trip to every save.
+  if (pathname.startsWith('/api/') || (locale && (pathname === prefix + '/admin' || pathname.startsWith(prefix + '/admin/')))) {
+    await supabase.auth.getSession()
+    return finalResponse
+  }
+
   const { data: { user } } = await supabase.auth.getUser()
 
   // Protected routes require authentication

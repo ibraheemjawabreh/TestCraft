@@ -1,18 +1,13 @@
 import { z } from 'zod'
 import { apiUser, apiFailure, checkOrigin, ApiError , readRequestText } from '@/lib/auth/api-auth'
 import { submissionSchema } from '@/lib/curriculum/grading'
-import { assertDB } from '@/lib/curriculum/jobs'
+import { readActivities } from '@/lib/academy/activities'
 export const dynamic='force-dynamic'
 export async function GET(request:Request){
  try{
  const {db,user}=await apiUser()
  const lesson=z.string().uuid().parse(new URL(request.url).searchParams.get('lesson'))
- const activities=(assertDB(await db.rpc('curriculum_get_activities',{p_lesson:lesson}))||[])
-   .filter((activity: { module_assessment?: boolean }) => !activity.module_assessment)
- const ids=activities.map((a:{id:string})=>a.id)
- const attempts=ids.length?assertDB(await db.from('activity_attempts')
- .select('id,activity_id,status,score,feedback,review_feedback,created_at').eq('user_id',user.id).in('activity_id',ids).order('created_at',{ascending:false})):[]
- return Response.json({data:{activities,attempts}})
+ return Response.json({data:await readActivities(db,lesson,user.id)})
  }catch(e){return apiFailure(e)}
 }
 export async function POST(request:Request){

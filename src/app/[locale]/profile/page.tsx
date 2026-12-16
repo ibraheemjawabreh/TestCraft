@@ -23,13 +23,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProfilePage({ params }: Props) {
   const locale = resolveLocale((await params).locale)
   const prefix = '/' + locale
-  const [dictionary, { user, profile }] = await Promise.all([
-    getDictionary(locale), requireTester(locale, prefix + '/profile'),
+  const [dictionary, { user, profile }, { data: snapshot }] = await Promise.all([
+    getDictionary(locale), requireTester(locale, prefix + '/profile'), readLearningSnapshot(),
   ])
   const labels = accountCopy(locale)
   const account = accountIdentity(user, profile, locale)
 
-  const { data: snapshot } = await readLearningSnapshot()
   const format = new Intl.NumberFormat(locale)
   const metrics = [
     { label: labels.lessons, value: snapshot?.completed ?? null, icon: BookOpen },

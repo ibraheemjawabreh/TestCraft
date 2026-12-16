@@ -78,6 +78,7 @@ export default async function RootLayout({
 
   return (
     <html
+      data-scroll-behavior="smooth"
       lang={locale}
       dir={locale === 'ar' ? 'rtl' : 'ltr'}
       className={`${spaceGrotesk.variable} ${plusJakarta.variable}`}

@@ -1,5 +1,6 @@
 import { MarkTestAccount } from '@/components/admin/mark-test-account'
 import { canDesignateTestAccount, isolatedQA } from '@/lib/admin/isolated-qa'
+import { testDesignationReason } from '@/lib/admin/test-account-reasons'
 import { TestAccounts, type Synthetic } from '@/components/admin/test-accounts'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -29,7 +30,13 @@ export default async function Directory({ params, searchParams }: PageProps) {
         <Link href={base} className="text-primary">
           {t('All users', 'جميع المستخدمين')}
         </Link>
-        <TestAccounts local={isolatedQA()} history={data.history ?? []} accounts={data.accounts as Synthetic[]} locale={locale} />
+        <TestAccounts
+          local={isolatedQA()}
+          canDesignate={canDesignateTestAccount()}
+          history={data.history ?? []}
+          accounts={data.accounts as Synthetic[]}
+          locale={locale}
+        />
       </div>
     )
   }
@@ -100,16 +107,32 @@ export default async function Directory({ params, searchParams }: PageProps) {
     const p = data.rows[0]
     if (!p) notFound()
     let testAction = null
-    if (data.owner && p.role==='tester' && p.verified && p.email) {
-      const {user}=await requireAdmin(locale)
-      const db=createServiceClient()
-      const list=await db.rpc('qa_accounts',{p_actor:user.id,p_action:'list'})
-      if (list.data?.accounts?.some((a:Synthetic)=>a.id===p.id)) {
-        testAction=<Link className="action" href={base+'?tab=test-accounts'}>{t('Manage test account','إدارة حساب الاختبار')}</Link>
-      } else if (list.data?.accounts && canDesignateTestAccount()) {
-        const eligible=await db.rpc('qa_accounts',{p_actor:user.id,p_action:'lookup',p_confirmation:p.email})
-        if (eligible.data?.id===p.id) testAction=<MarkTestAccount account={eligible.data} locale={locale} isolated={isolatedQA()} />
-        else testAction=<span className="hint">{t('Unavailable for test designation','غير متاح للتعيين كحساب اختبار')}</span>
+    if (data.owner) {
+      if (p.role === 'owner') {
+        testAction = <span className="hint">{testDesignationReason('owner', locale)}</span>
+      } else if (p.role === 'admin') {
+        testAction = <span className="hint">{testDesignationReason('admin', locale)}</span>
+      } else if (!p.verified) {
+        testAction = <span className="hint">{testDesignationReason('unverified', locale)}</span>
+      } else if (p.role === 'tester' && p.email) {
+        const { user } = await requireAdmin(locale)
+        const db = createServiceClient()
+        const list = await db.rpc('qa_accounts', { p_actor: user.id, p_action: 'list' })
+        if (list.data?.accounts?.some((a: Synthetic) => a.id === p.id)) {
+          testAction = (
+            <Link className="action" href={base + '?tab=test-accounts'}>
+              {t('Manage test account', 'إدارة حساب الاختبار')}
+            </Link>
+          )
+        } else if (list.data?.accounts && canDesignateTestAccount()) {
+          const eligible = await db.rpc('qa_accounts', { p_actor: user.id, p_action: 'lookup', p_confirmation: p.email })
+          if (eligible.data?.id === p.id) {
+            testAction = <MarkTestAccount account={eligible.data} locale={locale} isolated={isolatedQA()} />
+          } else {
+            const reason = eligible.error ? 'unavailable' : eligible.data?.reason || 'protected'
+            testAction = <span className="hint">{testDesignationReason(reason, locale)}</span>
+          }
+        }
       }
     }
     return (
@@ -144,6 +167,10 @@ export default async function Directory({ params, searchParams }: PageProps) {
             {testAction}
             </div>
           )}
+          {data.owner && p.role === 'tester' && !p.verified && (
+            <p className="hint">{testDesignationReason('unverified', locale)}</p>
+          )}
+          {data.owner && p.role === 'owner' && testAction}
         </section>
         <div className="grid gap-3 sm:grid-cols-3">
           {[p.lessons, p.submitted, p.pending].map((v, i) => (

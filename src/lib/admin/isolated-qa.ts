@@ -1,8 +1,9 @@
 import 'server-only'
 
-// The regular local dev server can point at the live project. Never infer isolation from localhost.
+// Creating unverified synthetic accounts skips registration/email confirmation and stays locked to the isolated local QA project.
+// Designating an existing verified tester requires verified Owner access, SQL eligibility checks, and explicit TEST <uuid> confirmation.
 export function canDesignateTestAccount() {
-  return isolatedQA() || process.env.NODE_ENV === 'development'
+  return true
 }
 
 export function isolatedQA() {

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { language } from '@/lib/assessments/copy'
+import { testDesignationReason } from '@/lib/admin/test-account-reasons'
 import type { Locale } from '@/i18n/config'
 
 export type Synthetic = { id: string; name: string; email: string }
@@ -61,11 +62,13 @@ export function TestAccounts({
   accounts,
   locale,
   local,
+  canDesignate = local,
   history,
 }: {
   accounts: Synthetic[]
   locale: Locale
   local: boolean
+  canDesignate?: boolean
   history: EventRow[]
 }) {
   const t = language(locale),
@@ -121,10 +124,12 @@ export function TestAccounts({
               ) +
                 ' ' +
                 data.id
-            : t(
-                'Account unavailable or ineligible. Check the details and permissions.',
-                'الحساب غير متاح أو غير مؤهل. راجع البيانات والصلاحيات.',
-              ),
+            : data.reason
+              ? testDesignationReason(data.reason, locale)
+              : t(
+                  'Account unavailable or ineligible. Check the details and permissions.',
+                  'الحساب غير متاح أو غير مؤهل. راجع البيانات والصلاحيات.',
+                ),
         )
       } else if (action === 'lookup') {
         setCandidate(data)
@@ -245,13 +250,15 @@ export function TestAccounts({
           'تظهر هنا فقط الحسابات الاصطناعية المعيّنة من الخادم.',
         )}
       </p>
-      {local && (
+      {(local || canDesignate) && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <Button onClick={() => open('create')}>{t('Create test account', 'إنشاء حساب اختبار')}</Button>
-          <Button variant="outline" onClick={() => open('lookup')}>
-            {t('Designate existing account', 'تعيين حساب موجود')}
-          </Button>
-          <span className="hint">{t('Local QA only', 'بيئة الاختبار المحلية فقط')}</span>
+          {local && <Button onClick={() => open('create')}>{t('Create test account', 'إنشاء حساب اختبار')}</Button>}
+          {canDesignate && (
+            <Button variant={local ? 'outline' : 'default'} onClick={() => open('lookup')}>
+              {t('Designate existing account', 'تعيين حساب موجود')}
+            </Button>
+          )}
+          {local && <span className="hint">{t('Local QA only', 'بيئة الاختبار المحلية فقط')}</span>}
         </div>
       )}
       {success && <p role="status">{success}</p>}
@@ -346,8 +353,13 @@ export function TestAccounts({
                 'Create a verified synthetic login locally. Use a unique test password.',
                 'إنشاء حساب اصطناعي مؤكد محليًا. استخدم كلمة مرور مخصّصة للاختبار.',
               )
-            ) : (
+            ) : local ? (
               t('Find a verified local learner by exact email.', 'ابحث بالبريد الكامل عن طالب محلي مؤكّد.')
+            ) : (
+              t(
+                'Find a verified email-registered learner by exact email.',
+                'ابحث بالبريد الكامل عن حساب طالب مؤكّد مسجّل بالبريد الإلكتروني.',
+              )
             )}
           </DialogDescription>
           {error && (
@@ -381,6 +393,11 @@ export function TestAccounts({
             )
           ) : (
             <>
+              {candidate && !local && (
+                <strong className="text-destructive">
+                  {t('This account is in the live database.', 'هذا الحساب على قاعدة البيانات الحية.')}
+                </strong>
+              )}
               {candidate && (
                 <p className="text-destructive">
                   {t(
@@ -395,7 +412,7 @@ export function TestAccounts({
                 ) : candidate ? (
                   <>
                     {t('Type to approve', 'اكتب للموافقة')}{' '}
-                    <bdi className="block break-all">TEST {candidate.id}</bdi>
+                    <bdi className="block font-mono font-semibold">TEST</bdi>
                   </>
                 ) : (
                   t('Email', 'البريد الإلكتروني')
@@ -415,7 +432,7 @@ export function TestAccounts({
                   (mode === 'create'
                     ? value.length < 12
                     : candidate
-                      ? value !== 'TEST ' + candidate.id
+                      ? value !== 'TEST'
                       : !value.trim())
                 }
                 onClick={() => manage(mode === 'create' ? 'create' : candidate ? 'designate' : 'lookup')}

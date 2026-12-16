@@ -1,5 +1,6 @@
 'use client'
 
+import { LinkFeedback } from './link-feedback'
 import Link from 'next/link'
 import { lazy, Suspense, type ComponentProps } from 'react'
 import { usePathname } from 'next/navigation'
@@ -25,7 +26,7 @@ export function HeaderLinks({ label, links }: { label: string; links: HeaderLink
       {links.map(link => {
         const active = pathname === link.href || (link.children && pathname.startsWith(link.href + '/'))
         return <Link key={link.href} href={link.href} prefetch={false}
-          aria-current={active ? (pathname === link.href ? 'page' : 'location') : undefined}>{link.label}</Link>
+          aria-current={active ? (pathname === link.href ? 'page' : 'location') : undefined}>{link.label}<LinkFeedback /></Link>
       })}
     </nav>
   )

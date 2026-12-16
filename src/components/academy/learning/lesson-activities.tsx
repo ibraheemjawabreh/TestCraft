@@ -1,13 +1,15 @@
 'use client'
-import {useCallback,useEffect,useRef,useState} from 'react'
+import {use,useCallback,useEffect,useRef,useState} from 'react'
+import { FormattedDate } from '@/components/ui/formatted-date'
 import type {Dictionary} from '@/i18n/types'
 type Pair={en:string;ar:string}
 type Question={id:string;version:number;kind:string;prompt:Pair;options:{id:string;text:Pair}[];module_assessment:boolean}
 type Attempt={id:string;activity_id:string;status:string;score:number|null;feedback:{explanation?:Pair;rubric?:Pair[]};review_feedback?:string;created_at?:string}
 const button='rounded-lg border border-primary/40 px-4 py-2 text-sm font-medium hover:bg-primary/10 disabled:opacity-40'
-type ActivityDictionary = Pick<Dictionary, 'factory'>
-export function LessonActivities({lessonId,locale,dictionary}:{lessonId:string;locale:'en'|'ar';dictionary:ActivityDictionary}){
- const [questions,setQuestions]=useState<Question[]>([]),[attempts,setAttempts]=useState<Attempt[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true)
+type ActivityDictionary = {factory: Pick<Dictionary['factory'], 'questions'|'loading'|'failed'|'retry'|'noQuestions'|'moduleAssessment'|'shortAnswer'|'submit'|'needsReview'|'correct'|'incorrect'|'history'|'status'|'tryIt'>}
+export function LessonActivities({lessonId,locale,dictionary,initial:request}:{initial:Promise<{activities:Question[];attempts:Attempt[]}|null>;lessonId:string;locale:'en'|'ar';dictionary:ActivityDictionary}){
+ const initial=use(request)
+ const [questions,setQuestions]=useState<Question[]>(initial?.activities ?? []),[attempts,setAttempts]=useState<Attempt[]>(initial?.attempts ?? []),[error,setError]=useState(''),[loading,setLoading]=useState(!initial)
  const t=dictionary.factory
  const load=useCallback(async()=>{
   try{setError('');const r=await fetch('/api/academy/activities?lesson='+lessonId,{cache:'no-store'});const json=await r.json()
@@ -15,7 +17,7 @@ export function LessonActivities({lessonId,locale,dictionary}:{lessonId:string;l
    setQuestions(json.data.activities);setAttempts(json.data.attempts)
   }catch(e){setError((e as Error).message)}finally{setLoading(false)}
  },[lessonId,t.failed])
- useEffect(()=>{load()},[load])
+ useEffect(()=>{if(!initial)void load()},[initial,load])
  return <section className="space-y-4" dir={locale==='ar'?'rtl':'ltr'} aria-label={t.questions}>
   <h2 className="text-xl font-bold">{t.questions}</h2>
   {loading&&<p role="status">{t.loading}</p>}
@@ -62,7 +64,7 @@ function KnowledgeCheck({question:q,attempts,dictionary,locale,onSubmitted}:{que
    <button className={button} onClick={()=>{setResult(null);setSelected([]);setText('');request.current=null}}>{t.retry}</button>
   </div>}
   {!!attempts.length&&<details className="text-xs text-muted-foreground"><summary className="cursor-pointer">{t.history} ({attempts.length})</summary>
-   <ul className="mt-2 space-y-1">{attempts.slice(0,10).map(a=><li key={a.id}>{(t.status as Record<string,string>)[a.status]||a.status}{a.score!==null?' · '+a.score+'/1':''}{a.created_at?' · '+new Date(a.created_at).toLocaleString(locale):''}</li>)}</ul>
+   <ul className="mt-2 space-y-1">{attempts.slice(0,10).map(a=><li key={a.id}>{(t.status as Record<string,string>)[a.status]||a.status}{a.score!==null?' · '+a.score+'/1':''}{a.created_at && <> · <FormattedDate value={a.created_at} locale={locale} timeStyle="medium" /></>}</li>)}</ul>
   </details>}
  </>
  return short

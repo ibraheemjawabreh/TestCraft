@@ -30,8 +30,8 @@ export default async function AdminLayout({
       </aside>
       <div className="min-w-0 lg:ms-64">
         <AdminTopbar locale={locale}>
-          <LanguageSwitcher dictionary={dictionary} locale={locale} />
-          <ThemeToggle dictionary={dictionary} />
+          <LanguageSwitcher dictionary={{ language: dictionary.language }} locale={locale} />
+          <ThemeToggle dictionary={{ theme: dictionary.theme }} />
           <AccountMenu locale={locale} admin account={account} adminRole={role} />
         </AdminTopbar>
         <main className="mx-auto max-w-[88rem] p-4 sm:p-6 xl:p-9">{children}</main>

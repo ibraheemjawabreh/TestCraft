@@ -13,9 +13,9 @@ export default async function AcademyProgressPage({
   const { locale: routeLocale } = await params
   const locale = resolveLocale(routeLocale)
 
-  const dictionary = await getDictionary(locale)
-  const { user, profile } = await requireTester(locale)
-  const { data: progress, error } = await getTesterProgress(user.id, profile)
+  const [dictionary, { user, profile }, { data: progress, error }] = await Promise.all([
+    getDictionary(locale), requireTester(locale), getTesterProgress(),
+  ])
 
   return error || !progress ? (
     <div className="flex flex-col items-center justify-center py-24 text-center">

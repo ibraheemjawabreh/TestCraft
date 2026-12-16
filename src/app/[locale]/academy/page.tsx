@@ -18,11 +18,11 @@ export default async function AcademyPage({
   const { locale: routeLocale } = await params
   const locale = resolveLocale(routeLocale)
 
-  const dictionary = await getDictionary(locale)
-  const { user, profile } = await requireTester(locale)
-
-  const selected = (await searchParams)?.path
   const pathsPromise = getAllLearningPaths(locale)
+  const [dictionary, { user, profile }, query] = await Promise.all([
+    getDictionary(locale), requireTester(locale), searchParams,
+  ])
+  const selected = query?.path
   // On a path switch the ID is already known. Start the scoped reads while
   // validating that the path is still in the student's visible catalog.
   const selectedData = typeof selected === 'string' && pathIdPattern.test(selected)

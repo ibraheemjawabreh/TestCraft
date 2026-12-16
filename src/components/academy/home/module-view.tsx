@@ -25,7 +25,7 @@ function LessonRow({ lesson, locale, isModuleLocked }: {
   const completed = lesson.is_completed
 
   return (
-    <div className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-all duration-300 ease-smooth ${
+    <div className={`flex items-center gap-3 rounded-xl px-4 py-3 transition-[background-color,transform] duration-150 ease-out ${
       locked
         ? 'opacity-50 cursor-not-allowed'
         : completed
@@ -72,7 +72,7 @@ function ModuleCard({ mod, locale }: {
   const active = mod.status === 'in_progress' || mod.status === 'available'
 
   return (
-    <div className={`rounded-2xl border transition-all duration-300 ease-smooth overflow-hidden card-glow-hover ${
+    <div className={`rounded-2xl border overflow-hidden card-glow-hover ${
       locked
         ? 'border-border/30 bg-card/30 opacity-70'
         : completed
@@ -191,7 +191,7 @@ export function ModuleView({ pathData, dictionary, locale, username }: ModuleVie
           </div>
           <Link prefetch={false}
             href={`/${locale}/academy/lessons/${currentLesson.id}`}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-all duration-300 ease-smooth hover:scale-[1.03] hover:shadow-lg active:scale-[0.98] shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-[background-color,transform,box-shadow] duration-150 ease-out hover:scale-[1.03] hover:shadow-lg active:scale-[0.98] shrink-0"
           >
             {ar ? 'افتح الدرس' : 'Open Lesson'}
             <ChevronRight className="h-4 w-4 rtl:rotate-180" />

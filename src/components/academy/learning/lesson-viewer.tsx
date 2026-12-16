@@ -1,3 +1,4 @@
+import { CompletedBadge } from './lesson-progress'
 import { BookOpen, Clock, BarChart3, CheckCircle2 } from 'lucide-react'
 import type { TesterLesson } from '@/lib/academy/lessons'
 import type { Dictionary } from '@/i18n/types'
@@ -30,11 +31,11 @@ export function LessonViewer({ lesson, dictionary, locale }: LessonViewerProps) 
       {/* Header */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          {lesson.is_completed && (
+          <CompletedBadge initial={lesson.is_completed}>
             <span className="inline-flex items-center gap-1 rounded-full border border-green-500/20 bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
               <CheckCircle2 className="h-3 w-3" /> {dictionary.learning.completed}
             </span>
-          )}
+          </CompletedBadge>
           <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${difficultyColor(lesson.difficulty)}`}>
             {difficultyLabel}
           </span>

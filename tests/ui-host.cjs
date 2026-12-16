@@ -136,8 +136,8 @@ async function dispatch(req,res){
  }
  if(url.pathname==='/api/academy/activities'){
   if(!body){
-   const activities=await rpc('curriculum_get_activities',{p_lesson:url.searchParams.get('lesson')})
-   const attempts=await q('select id,activity_id,status,score,feedback,review_feedback,created_at from activity_attempts where user_id=$1 order by created_at desc',[uid])
+   const activities=(await rpc('curriculum_get_activities',{p_lesson:url.searchParams.get('lesson')})).filter(a=>!a.module_assessment)
+   const attempts=await q('select id,activity_id,status,score,feedback,review_feedback,created_at from activity_attempts where user_id=$1 and activity_id=any($2::uuid[]) order by created_at desc',[uid,activities.map(a=>a.id)])
    json({data:{activities,attempts}});return
   }
   const result=await rpc('curriculum_submit_activity',{p_activity:body.activity_id,p_request:body.request_id,p_selected:JSON.stringify(body.selected),p_text:body.text})

@@ -1,5 +1,6 @@
 'use client'
 import { usePathname } from 'next/navigation'
+import { LinkFeedback } from '@/components/layout/link-feedback'
 import Link from 'next/link'
 import {
   LayoutDashboard,
@@ -67,7 +68,7 @@ export function AdminSidebar({ locale, close }: { locale: Locale; close?: () => 
               }
             >
               <Icon size={18} />
-              {title}
+              {title}<LinkFeedback />
             </Link>
           </div>
         ))}

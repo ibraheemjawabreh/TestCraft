@@ -26,9 +26,9 @@ export default async function PathDetails({ params }: Props) {
   const t = marketingCopy(locale)
   const prefix = '/' + locale
   const suffix = '/learning-paths/' + encodeURIComponent(slug)
-  const { user, profile } = await requireTester(locale, prefix + suffix)
   const catalog = readCatalog(slug)
-  const [paths, study, dictionary, assessmentModules] = await Promise.all([
+  const [{ user, profile }, paths, study, dictionary, assessmentModules] = await Promise.all([
+    requireTester(locale, prefix + suffix),
     catalog,
     readPathStudy(slug),
     getDictionary(locale),
@@ -50,7 +50,7 @@ export default async function PathDetails({ params }: Props) {
   const canLaunch = path.lesson_count > 0 && !!study?.lesson_id
   const academy = prefix + '/academy?path=' + path.id
   const action = canLaunch ? (study?.started ? t.continue : t.start) : t.academy
-  const destination = canLaunch ? prefix + suffix + '/start' : academy
+  const destination = canLaunch && study ? prefix + '/academy/lessons/' + study.lesson_id : academy
   return (
     <AcademyLayout locale={locale} dictionary={dictionary} account={account}>
       <div className={s.catalog}>
@@ -62,7 +62,7 @@ export default async function PathDetails({ params }: Props) {
             <p className={s.lead}>{getLocalizedContent(path, 'description', locale) || t.noDescription}</p>
             <PathCounts path={path} locale={locale} />
             <div className={s.actions}>
-              <a className={s.primary} href={destination}>{action}<ArrowRight className={s.directional} size={17} aria-hidden="true" /></a>
+              <Link prefetch={false} className={s.primary} href={destination}>{action}<ArrowRight className={s.directional} size={17} aria-hidden="true" /></Link>
             </div>
           </div>
         </section>
