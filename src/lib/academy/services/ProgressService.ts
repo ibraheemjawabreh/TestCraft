@@ -64,7 +64,10 @@ export async function completeLessonAndSync(userId: string, lessonId: string): P
     // Only refresh the caller's navigation. A read failure cannot undo the committed write.
     const navigation = (async () => {
       try {
-        const result = await db.rpc('curriculum_lesson_navigation', { p_lesson: lessonId })
+        // Older databases return only completion, so keep their existing read path.
+        const result = data.navigation
+          ? { data: data.navigation, error: null }
+          : await db.rpc('curriculum_lesson_navigation', { p_lesson: lessonId })
         const nav = result.data
         if (!result.error && nav && Number.isInteger(nav.completed) && Number.isInteger(nav.total)) {
           return { completed: nav.completed, total: nav.total,

@@ -5,6 +5,7 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js'
 const hydrationEntry = fileURLToPath(new URL('./src/lib/next/deferred-app-hydration.cjs', import.meta.url))
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
   // Strict mode catches potential issues during development
   reactStrictMode: true,
@@ -64,9 +65,17 @@ const nextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
-          // XSS protection for older browsers
-          { key: 'X-XSS-Protection', value: '1; mode=block' },
+          { key: 'X-XSS-Protection', value: '0' },
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+          {
+            key: 'Content-Security-Policy',
+            value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
+          },
         ],
+      },
+      {
+        source: '/api/:path*',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
       },
     ]
   },

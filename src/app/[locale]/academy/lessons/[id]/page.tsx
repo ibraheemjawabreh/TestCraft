@@ -17,6 +17,12 @@ import { LessonViewer } from '@/components/academy/learning/lesson-viewer'
 import { LessonActions } from '@/components/academy/learning/lesson-actions'
 import { ModuleAssessmentCard } from '@/components/assessments/module-assessment-card'
 import { readPathAssessmentModules } from '@/lib/learning-catalog/data'
+import type { Locale } from '@/i18n/config'
+
+async function LessonAssessment({ pathId, moduleId, locale }: { pathId: string; moduleId: string; locale: Locale }) {
+  const assessment = (await readPathAssessmentModules(pathId)).get(moduleId)
+  return assessment ? <ModuleAssessmentCard assessment={assessment} locale={locale} /> : null
+}
 
 export default async function TesterLessonPage({
   params,
@@ -27,11 +33,10 @@ export default async function TesterLessonPage({
   const locale = resolveLocale(routeLocale)
 
   const viewer = getVerifiedViewer()
-  const verifiedId = viewer.then(context => context?.user.id ?? null)
   // Start the scoped exercise read with progress. On failure the client can retry.
   const exercises = viewer.then(context => context ? readActivities(context.db, id, context.user.id) : null).catch(() => null)
   const [dictionary, { user }, lessonResult] = await Promise.all([
-    getDictionary(locale), requireTester(locale), getLessonWithModuleGate(verifiedId, id, locale),
+    getDictionary(locale), requireTester(locale), getLessonWithModuleGate(id, locale),
   ])
   const isRtl = locale === 'ar'
 
@@ -65,8 +70,6 @@ export default async function TesterLessonPage({
   const { lesson, progress, navigation: navigationResult } = lessonResult.data
   const navigation = navigationResult.data
   const nextLessonId = navigation?.next?.id ?? null
-  const assessments = navigation?.assessment && lesson.module_id ? await readPathAssessmentModules(lesson.learning_path_id) : null
-  const assessment = lesson.module_id ? assessments?.get(lesson.module_id) : null
   const { questions, loading, failed, retry, noQuestions, moduleAssessment, shortAnswer, submit, needsReview, correct, incorrect, history, status, tryIt } = dictionary.factory
 
   return (
@@ -119,7 +122,11 @@ export default async function TesterLessonPage({
         locale={locale}
       />
       </LessonProgress>
-      {assessment && <ModuleAssessmentCard assessment={assessment} locale={locale} />}
+      {navigation?.assessment && lesson.module_id && (
+        <Suspense fallback={<p role="status">{loading}</p>}>
+          <LessonAssessment pathId={lesson.learning_path_id} moduleId={lesson.module_id} locale={locale} />
+        </Suspense>
+      )}
     </div>
   )
 }

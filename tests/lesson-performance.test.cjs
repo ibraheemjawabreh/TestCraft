@@ -5,6 +5,35 @@ const client = require('../src/lib/supabase/server.ts')
 const { completeLessonAndSync } = require('../src/lib/academy/services/ProgressService.ts')
 const { readActivities } = require('../src/lib/academy/activities.ts')
 
+test('a speculative read never substitutes for the verified identity', async t => {
+  const { readForViewer } = require('../src/lib/auth/viewer.ts')
+  const hint = '00000000-0000-4000-8000-000000000001'
+  const token = 'fixture.' + Buffer.from(JSON.stringify({sub:hint})).toString('base64url') + '.fixture'
+  let user = {id:'different'}
+  t.mock.method(client, 'createClient', async () => ({auth:{
+    getSession: async () => ({data:{session:{access_token:token}}}),
+    getUser: async () => ({data:{user}}),
+  }}))
+  const calls = []
+  const read = async id => { calls.push(id); return id }
+  assert.equal(await readForViewer(read), 'different')
+  assert.deepEqual(calls, [hint,'different'])
+  user = null
+  assert.equal(await readForViewer(read), null)
+})
+
+test('combined completion consumes authoritative navigation without a second RPC', async t => {
+  const navigation = {completed:2,total:5,next:{id:'next',available:true}}
+  const calls = []
+  t.mock.method(client, 'createClient', async () => ({
+    auth:{getUser:async () => ({data:{user:{id:'student'}}})},
+    rpc:async name => { calls.push(name); return {data:{moduleCompleted:false,navigation}} },
+  }))
+  const saved = await completeLessonAndSync('student','lesson')
+  assert.deepEqual(await saved.data.navigation,navigation)
+  assert.deepEqual(calls,['curriculum_complete_lesson'])
+})
+
 test('completion verifies identity, saves once and reads only fresh navigation', async (t) => {
   const calls = []
   const db = {

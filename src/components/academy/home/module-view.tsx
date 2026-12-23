@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { LinkFeedback } from '@/components/layout/link-feedback'
 import {
   CheckCircle2, Lock, BookOpen, ChevronRight,
   Circle, Zap, Trophy, Clock, PlayCircle
@@ -52,6 +53,7 @@ function LessonRow({ lesson, locale, isModuleLocked }: {
             className={`text-sm font-medium ${completed ? 'text-emerald-600 dark:text-emerald-400' : 'text-foreground hover:text-primary transition-colors'}`}
           >
             {lesson.title}
+            <LinkFeedback />
           </Link>
         )}
       </div>
@@ -195,6 +197,7 @@ export function ModuleView({ pathData, dictionary, locale, username }: ModuleVie
           >
             {ar ? 'افتح الدرس' : 'Open Lesson'}
             <ChevronRight className="h-4 w-4 rtl:rotate-180" />
+            <LinkFeedback />
           </Link>
         </div>
       )}

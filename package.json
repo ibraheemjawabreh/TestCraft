@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
+    "check:production": "node scripts/check-production-env.cjs",
     "test": "node scripts/run-tests.cjs",
     "test:import": "node scripts/run-tests.cjs tests/curriculum-import.test.cjs",
     "content:build": "node scripts/build-pilot.cjs",
