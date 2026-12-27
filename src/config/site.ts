@@ -1,7 +1,7 @@
 export const siteConfig = {
   name: 'TestCraft',
   description:
-    'A practical QA learning platform built to help learners become job-ready QA Engineers through lessons, challenges, reports, and intelligent feedback.',
+    'Learn software testing and quality assurance through bilingual lessons, practical exercises and module assessments.',
   creator: {
     name: 'ibraheem jawabreh',
     madeBy: 'Made by ibraheem jawabreh',

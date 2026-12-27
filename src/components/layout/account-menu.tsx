@@ -2,7 +2,8 @@
 
 import { useRef } from 'react'
 import Link from 'next/link'
-import { LayoutDashboard, LogOut, Settings, UserRound } from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { LayoutDashboard, LogOut, MessageSquarePlus, Settings, UserRound } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { AccountAvatar } from './account-avatar'
 import type { AccountIdentity } from '@/lib/auth/account-identity'
@@ -10,8 +11,13 @@ import type { Locale } from '@/i18n/config'
 
 export function AccountMenu({ account, locale, admin, adminRole }: { account: AccountIdentity; locale: Locale; admin: boolean; adminRole?: string }) {
   const form = useRef<HTMLFormElement>(null)
+  const pathname = usePathname()
   const ar = locale === 'ar'
   const prefix = '/' + locale
+  const feedbackHref =
+    pathname && pathname !== prefix + '/feedback'
+      ? prefix + '/feedback?from=' + encodeURIComponent(pathname)
+      : prefix + '/feedback'
   const label = ar ? 'قائمة الحساب' : 'Account menu'
   const item = 'cursor-pointer rounded-lg px-3 py-2.5 focus:bg-accent focus:text-accent-foreground'
 
@@ -49,6 +55,11 @@ export function AccountMenu({ account, locale, admin, adminRole }: { account: Ac
           <DropdownMenuItem asChild className={item}>
             <Link href={prefix + '/settings'} prefetch={false}>
               <Settings aria-hidden="true" />{ar ? 'إعدادات الحساب' : 'Account Settings'}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className={item}>
+            <Link href={feedbackHref} prefetch={false}>
+              <MessageSquarePlus aria-hidden="true" />{ar ? 'إرسال ملاحظة' : 'Send Feedback'}
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator className="mx-0 bg-border" />

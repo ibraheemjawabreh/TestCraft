@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { Activity, Award, BookOpen, FileText, Layers, Pencil, ClipboardCheck } from 'lucide-react'
+import { Activity, Award, BookOpen, FileText, Layers, MessageSquarePlus, Pencil, ClipboardCheck } from 'lucide-react'
 import { AcademyLayout } from '@/components/academy/academy-layout'
 import { Achievements } from '@/components/learning/achievements'
 import { readLearningSnapshot } from '@/lib/learning/data'
@@ -17,7 +17,7 @@ type Props = { params: Promise<{ locale: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = resolveLocale((await params).locale)
-  return { title: accountCopy(locale).profile, robots: { index: false } }
+  return { title: accountCopy(locale).profile, robots: { index: false, follow: false } }
 }
 
 export default async function ProfilePage({ params }: Props) {
@@ -40,6 +40,7 @@ export default async function ProfilePage({ params }: Props) {
     { label: labels.reports, href: '/academy/reports', icon: FileText },
     { label: labels.activity, href: '/academy/activity', icon: Activity },
     { label: labels.workspace, href: '/academy', icon: BookOpen },
+    { label: locale === 'ar' ? 'إرسال ملاحظة' : 'Send Feedback', href: '/feedback?from=' + encodeURIComponent(prefix + '/profile'), icon: MessageSquarePlus },
   ]
   const customUsername = profile.username.trim() && !isGeneratedUsername(profile.username, user.id)
 

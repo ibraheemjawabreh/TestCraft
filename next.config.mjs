@@ -40,6 +40,9 @@ const nextConfig = {
   // Security HTTP response headers applied to every route
   async headers() {
     return [
+      ...['/api/:path*', '/auth/:path*', '/curriculum/:path*',
+        '/:locale(en|ar)/:area(admin|academy|learning-paths|learn|profile|settings|feedback|website|login|register|forgot-password|update-password)/:path*'
+      ].map(source => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] })),
       ...['schema', 'example'].map(file => ({
         source: `/curriculum/${file}.json`,
         headers: [

@@ -1,5 +1,6 @@
 'use server'
 
+import { siteOrigin } from '@/lib/site-url'
 import { createClient } from '@/lib/supabase/server'
 import { updatePasswordSchema, type UpdatePasswordValues } from '@/lib/validations/settings'
 
@@ -46,7 +47,7 @@ export async function sendPasswordResetEmail(email: string): Promise<Result<{ su
     // Note: The redirectTo URL should point back to a route that handles the password reset flow.
     // Assuming the user is already authenticated or uses a standard recovery flow.
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/auth/callback?next=/settings`,
+      redirectTo: `${siteOrigin()}/auth/callback?next=/settings`,
     })
 
     if (error) {

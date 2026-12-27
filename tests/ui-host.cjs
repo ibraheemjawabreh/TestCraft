@@ -10,6 +10,8 @@ const {bugReportSchema}=require('../src/lib/validations/bug-report.ts')
 const bundle=contentBundleSchema.parse(JSON.parse(fs.readFileSync('content/pilot-bundle.json','utf8')))
 const ADMIN='00000000-0000-4000-8000-000000000001',USER='00000000-0000-4000-8000-000000000002'
 // These browser scenarios exercise the legacy challenge fixture before Assessment Studio retirement.
+const {sanitizeFeedbackContext}=require('../src/lib/feedback/sanitize.ts')
+const {feedbackSubmissionSchema,adminFeedbackUpdateSchema}=require('../src/lib/feedback/model.ts')
 const migrations=fs.readdirSync('supabase/migrations').filter(n=>Number(n.slice(0,3))>=20&&n<'20261110183924_assessment_studio.sql').sort()
 let db
 const q=async(sql,args=[])=>(await db.query(sql,args)).rows
@@ -21,6 +23,8 @@ async function init(){
  await db.exec(fs.readFileSync('tests/fixtures/database.sql','utf8'))
  await db.exec(fs.readFileSync('tests/fixtures/curriculum-deletion-progress.sql','utf8'))
  for(const f of migrations)await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8').replace(/^\uFEFF/,''))
+ await db.exec("alter table public.profiles add column if not exists username text; update public.profiles set username=case when role='admin' then 'Admin' else 'QA Tester' end where username is null;")
+ await db.exec(fs.readFileSync('supabase/migrations/20261223180000_platform_feedback.sql','utf8').replace(/^\uFEFF/,''))
  await actor(ADMIN)
 }
 function parse(v){if(typeof v==='string'){try{v=JSON.parse(v)}catch{v=parseManifestCSV(v)}}return v.manifest?{manifest:v.manifest,b:contentBundleSchema.parse(v)}:{manifest:curriculumManifestSchema.parse(v),b:null}}
@@ -98,11 +102,36 @@ async function dispatch(req,res){
  if(url.pathname==='/ui.js'||url.pathname==='/ui.css'){res.setHeader('Content-Type',url.pathname.endsWith('js')?'text/javascript':'text/css');res.end(fs.readFileSync('.test-output'+url.pathname));return}
  if(url.pathname==='/curriculum/schema.json'||url.pathname==='/curriculum/example.json'){res.setHeader('Content-Type','application/json');res.end(fs.readFileSync('public'+url.pathname));return}
  await actor(uid)
- let body=null;if(req.method==='POST'){let raw='';for await(const chunk of req)raw+=chunk;body=JSON.parse(raw||'{}')}
+ let body=null;if(req.method==='POST'||req.method==='PATCH'){let raw='';for await(const chunk of req)raw+=chunk;body=JSON.parse(raw||'{}')}
  if(url.pathname==='/__fixture/seed-labs'){await actor(ADMIN);await seedLabs();json({ok:true});return}
  if(url.pathname==='/__fixture/state'){
   await actor(ADMIN)
   json({paths:await q('select id,slug from learning_paths'),modules:await q('select id,learning_path_id,slug from learning_modules'),lessons:await q('select id,slug,is_published,learning_path_id,module_id from lessons'),attempts:await q('select * from challenge_attempts'),reports:await q('select id,title,status,environment from bug_reports'),xp:await q('select id,user_id,amount,reason from xp_transactions'),jobs:await q('select * from curriculum_jobs')});return
+ }
+ if(url.pathname==='/api/feedback'){
+  if(req.method==='GET'){
+   const items=await q('select id,category,subject,description,steps_to_reproduce,page_reference,status,public_response,public_responded_at,context,created_at,updated_at from public.platform_feedback where user_id=$1 order by created_at desc',[uid])
+   json({items});return
+  }
+  if(req.method==='POST'){
+   const parsed=feedbackSubmissionSchema.safeParse(body)
+   if(!parsed.success){json({error:'invalid_input'},400);return}
+   const ctx=sanitizeFeedbackContext(parsed.data.context,req.headers['user-agent']||'Playwright')
+   const res=await rpc('submit_platform_feedback',{p_request_id:parsed.data.request_id,p_category:parsed.data.category,p_subject:parsed.data.subject,p_description:parsed.data.description,p_steps:parsed.data.steps_to_reproduce??null,p_page_reference:parsed.data.page_reference??null,p_context:JSON.stringify(ctx)})
+   if(res.error==='duplicate'){json(res,409);return}
+   if(res.error==='rate_limited'){json(res,429);return}
+   json(res,res.ok?201:400);return
+  }
+ }
+ if(url.pathname==='/api/admin/feedback'){
+  if(role!=='admin'){json({error:'forbidden'},403);return}
+  if(req.method==='PATCH'){
+   const parsed=adminFeedbackUpdateSchema.safeParse(body)
+   if(!parsed.success){json({error:'invalid_input'},400);return}
+   await actor(uid,'service_role')
+   const res=await rpc('admin_feedback_workspace',{p_actor:uid,p_action:'update',p_body:JSON.stringify(parsed.data)})
+   json(res,res.ok?200:400);return
+  }
  }
  if(url.pathname==='/api/admin/curriculum'){
   if(role!=='admin'){json({error:'Forbidden'},403);return}
@@ -193,6 +222,15 @@ async function dispatch(req,res){
   fixture.challenge=(await q('select id,slug from challenges where slug=$1',['fixture-'+fixture.app]))[0]
   fixture.reports=await q('select id,title,status,environment,evidence_url,admin_feedback,created_at from bug_reports where user_id=$1 and challenge_id=$2',[uid,fixture.challenge.id])
  }
+ if(view==='feedback'){
+  fixture.feedbackItems=await q('select id,category,subject,description,steps_to_reproduce,page_reference,status,public_response,public_responded_at,context,created_at,updated_at from public.platform_feedback where user_id=$1 order by created_at desc',[uid])
+ }
+ if(view==='feedback-admin'){
+  if(role!=='admin')throw Error('Administrator required')
+  await actor(uid,'service_role')
+  const latest=(await q('select id from public.platform_feedback order by created_at desc limit 1'))[0]
+  fixture.feedbackDetail=latest?await rpc('admin_feedback_workspace',{p_actor:uid,p_action:'detail',p_body:JSON.stringify({id:latest.id})}):null
+ }
  if(view==='review'){
   if(role!=='admin')throw Error('Administrator required')
   const attempt=(await q('select * from challenge_attempts order by created_at desc limit1'.replace('limit1','limit 1')))[0]
@@ -203,7 +241,7 @@ async function dispatch(req,res){
  res.setHeader('Set-Cookie','fixture-role='+role+'; Path=/; SameSite=Strict')
  res.setHeader('Content-Type','text/html; charset=utf-8')
  const data=JSON.stringify(fixture).replaceAll('<','\\u003c')
- res.end('<!doctype html><html lang="'+locale+'"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{--font-plus-jakarta:Arial;--font-syne:Arial}</style><link rel="stylesheet" href="/ui.css"></head><body><div id="root"></div><script>window.__FIXTURE__='+data+'</script><script src="/ui.js"></script></body></html>')
+ res.end('<!doctype html><html lang="'+locale+'" dir="'+(locale==='ar'?'rtl':'ltr')+'"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{--font-plus-jakarta:Arial;--font-syne:Arial}</style><link rel="stylesheet" href="/ui.css"></head><body><div id="root"></div><script>window.__FIXTURE__='+data+'</script><script src="/ui.js"></script></body></html>')
  }catch(e){json({error:e.message},400)}
 }
 async function main(){

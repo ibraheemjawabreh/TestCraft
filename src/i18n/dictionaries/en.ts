@@ -69,7 +69,9 @@ export const en = {
     reports: "Reports",
     settings: "Settings",
     privacyPolicy: "Privacy Policy",
-    terms: "Terms",
+    terms: "Terms of Service",
+    about: "About TestCraft",
+    contactUs: "Contact Us",
     linkedin: "LinkedIn",
     github: "GitHub",
     email: "Email",
@@ -79,16 +81,15 @@ export const en = {
   legal: {
     privacy: {
       title: "Privacy Policy",
-      subtitle: "How TestCraft handles account, learning, report, and profile information in the MVP platform.",
+      subtitle: "Learn what TestCraft stores about your account and learning, who can access it, and how to request a copy, correction or deletion.",
     },
     terms: {
-      title: "Terms",
-      subtitle: "The practical rules and expectations for using TestCraft as a QA learning platform.",
+      title: "Terms of Service",
+      subtitle: "Your responsibilities when using TestCraft, working with learning materials and submitting assessments.",
     },
     backToAcademy: "Back to Academy",
     lastUpdated: "Last updated",
     tableOfContents: "Table of contents",
-    mvpDisclaimer: "This legal page is provided as a general template for the MVP version of TestCraft and should be reviewed before production launch.",
   },
   admin: {
     reportsReview: "Reports Review",

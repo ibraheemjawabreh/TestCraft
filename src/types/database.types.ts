@@ -874,6 +874,128 @@ export type Database = {
           },
         ]
       }
+      platform_feedback: {
+        Row: {
+          category: string
+          content_fingerprint: string
+          context: Json
+          created_at: string
+          description: string
+          id: string
+          page_reference: string | null
+          priority: string
+          public_responded_at: string | null
+          public_responded_by: string | null
+          public_response: string | null
+          request_id: string
+          status: string
+          steps_to_reproduce: string | null
+          subject: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          content_fingerprint: string
+          context?: Json
+          created_at?: string
+          description: string
+          id?: string
+          page_reference?: string | null
+          priority?: string
+          public_responded_at?: string | null
+          public_responded_by?: string | null
+          public_response?: string | null
+          request_id: string
+          status?: string
+          steps_to_reproduce?: string | null
+          subject: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          content_fingerprint?: string
+          context?: Json
+          created_at?: string
+          description?: string
+          id?: string
+          page_reference?: string | null
+          priority?: string
+          public_responded_at?: string | null
+          public_responded_by?: string | null
+          public_response?: string | null
+          request_id?: string
+          status?: string
+          steps_to_reproduce?: string | null
+          subject?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_feedback_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event_type: string
+          feedback_id: string
+          from_value: string | null
+          id: string
+          to_value: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event_type: string
+          feedback_id: string
+          from_value?: string | null
+          id?: string
+          to_value?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event_type?: string
+          feedback_id?: string
+          from_value?: string | null
+          id?: string
+          to_value?: string | null
+        }
+        Relationships: []
+      }
+      platform_feedback_notes: {
+        Row: {
+          author_id: string | null
+          created_at: string
+          feedback_id: string
+          id: string
+          note: string
+        }
+        Insert: {
+          author_id?: string | null
+          created_at?: string
+          feedback_id: string
+          id?: string
+          note: string
+        }
+        Update: {
+          author_id?: string | null
+          created_at?: string
+          feedback_id?: string
+          id?: string
+          note?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -945,6 +1067,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_feedback_workspace: {
+        Args: { p_action: string; p_actor: string; p_body?: Json }
+        Returns: Json
+      }
+      submit_platform_feedback: {
+        Args: {
+          p_category: string
+          p_context?: Json
+          p_description: string
+          p_page_reference?: string | null
+          p_request_id: string
+          p_steps?: string | null
+          p_subject: string
+        }
+        Returns: Json
+      }
       qa_draft_generation: { Args: never; Returns: string | null }
       is_admin: { Args: never; Returns: boolean }
     }

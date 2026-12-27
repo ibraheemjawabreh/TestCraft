@@ -1,3 +1,4 @@
+import { siteOrigin } from '@/lib/site-url'
 import type { Metadata, Viewport } from 'next'
 import { Space_Grotesk, Plus_Jakarta_Sans } from 'next/font/google'
 
@@ -28,26 +29,15 @@ const plusJakarta = Plus_Jakarta_Sans({
 // ─── Metadata ──────────────────────────────────────────────────────────────
 
 export const metadata: Metadata = {
-  title: {
-    default: 'TestCraft — AI-Powered Learning for QA Engineers',
-    template: '%s — TestCraft',
+  metadataBase: new URL(siteOrigin()),
+  title: { default: 'TestCraft', template: '%s — TestCraft' },
+  applicationName: 'TestCraft',
+  icons: {
+    icon: [{ url: '/favicon.ico', sizes: '16x16 32x32 48x48' }, { url: '/favicon.png', type: 'image/png', sizes: '96x96' }],
+    apple: '/apple-touch-icon.png',
   },
-  description:
-    'TestCraft is an AI-powered learning platform designed for Quality Assurance engineers. Master testing methodologies, automation frameworks, and QA best practices.',
-  keywords: [
-    'QA engineering',
-    'quality assurance',
-    'software testing',
-    'test automation',
-    'AI learning platform',
-  ],
-  authors: [{ name: 'TestCraft' }],
-  creator: 'TestCraft',
-  icons: { icon: '/TestCraft_logo.webp' },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  // Only explicitly public page metadata opts into indexing.
+  robots: { index: false, follow: false },
 }
 
 export const viewport: Viewport = {

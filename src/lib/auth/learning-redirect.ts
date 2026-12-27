@@ -8,7 +8,7 @@ const pathDetails = /^\/learning-paths\/[a-z0-9][a-z0-9-]{0,139}(?:\/start)?$/
 const challenge = /^\/academy\/challenges\/[a-zA-Z0-9][a-zA-Z0-9_-]{0,139}$/
 const destinations = new Set(['/learn', '/academy', '/academy/home', '/academy/progress',
   '/academy/challenges', '/academy/assessments', '/academy/reports', '/academy/activity', '/academy/badges',
-  '/learning-paths', '/profile', '/settings'])
+  '/learning-paths', '/profile', '/settings', '/feedback'])
 
 // All accepted URLs are app-owned read routes in the requested language.
 export function safeLearningRedirect(value: unknown, locale: Locale): string | undefined {

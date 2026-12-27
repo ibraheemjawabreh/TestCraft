@@ -56,7 +56,7 @@ export function LegalPageLayout({
             </div>
           </section>
 
-          <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
             <aside className="lg:sticky lg:top-24 lg:self-start">
               <Card className="academy-surface">
                 <CardHeader className="pb-3">
@@ -69,7 +69,7 @@ export function LegalPageLayout({
                         <li key={section.id}>
                           <a
                             href={`#${section.id}`}
-                          className="block rounded-md text-sm leading-5 text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary"
+                            className="block min-h-7 rounded-md py-1 text-sm leading-5 text-muted-foreground transition-colors hover:text-primary focus-visible:text-primary"
                           >
                             {section.title}
                           </a>
@@ -84,7 +84,7 @@ export function LegalPageLayout({
             <Card className="academy-surface">
               <CardContent className="space-y-8 p-6 sm:p-8">
                 {document.sections.map((section) => (
-                  <section key={section.id} id={section.id} className="scroll-mt-32 space-y-3">
+                  <section key={section.id} id={section.id} tabIndex={-1} className="scroll-mt-40 space-y-3">
                     <h2 className="font-heading text-xl font-bold text-foreground">
                       {section.title}
                     </h2>
@@ -100,11 +100,18 @@ export function LegalPageLayout({
                   <p>{document.disclaimer}</p>
                   <a
                     href={`mailto:${siteConfig.creator.email}`}
-                    className="mt-3 break-all inline-flex items-center gap-2 rounded-md font-medium text-primary transition-colors hover:text-primary focus-visible:text-primary"
+                    dir="ltr"
+                    className="mt-3 max-w-full break-all inline-flex items-center gap-2 rounded-md font-medium text-primary hover:underline"
                   >
                     <Mail className="h-4 w-4" aria-hidden="true" />
-                    {siteConfig.creator.email}
+                    <span>{siteConfig.creator.email}</span>
                   </a>
+                  <Link className="mt-2 block font-medium text-primary underline" href={`/${locale}/contact`}>
+                    {dictionary.footer.contactUs}
+                  </Link>
+                  <Link className="mt-2 block font-medium text-primary underline" href={`/${locale}/${kind === 'terms' ? 'privacy' : 'terms'}`}>
+                    {kind === 'terms' ? dictionary.footer.privacyPolicy : dictionary.footer.terms}
+                  </Link>
                 </div>
               </CardContent>
             </Card>

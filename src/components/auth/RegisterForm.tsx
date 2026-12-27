@@ -407,23 +407,23 @@ export function RegisterForm({ dictionary, locale, destination }: { dictionary: 
                   htmlFor="acceptTerms"
                   className="cursor-pointer text-sm font-normal text-muted-foreground hover:text-foreground transition-colors duration-150"
                 >
-                  I agree to the{' '}
+                  {locale === 'ar' ? 'أوافق على ' : 'I agree to the '}
                   <Link
-                    href="/terms"
+                    href={`/${locale}/terms`}
                     className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Terms of Service
+                    {locale === 'ar' ? 'شروط الاستخدام' : 'Terms of Service'}
                   </Link>{' '}
-                  and{' '}
+                  {locale === 'ar' ? ' و' : ' and '}
                   <Link
-                    href="/privacy"
+                    href={`/${locale}/privacy`}
                     className="text-primary underline underline-offset-2 hover:text-primary/80 transition-colors"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Privacy Policy
+                    {locale === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
                   </Link>
                   .
                 </Label>
