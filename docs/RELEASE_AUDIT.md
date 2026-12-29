@@ -1,5 +1,7 @@
 # TestCraft release audit — 2026-11-03
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 ## Release decision
 
 **Production release: NO-GO / NONVERIFIED.** Repository-level integration and isolated acceptance passed, but the approved Master Curriculum, an inspectable deployed schema, and real admin/tester acceptance are unavailable. No live database mutation, live generation, paid provider request, or production publication was performed. Treat the test results below as deterministic fixture evidence only.

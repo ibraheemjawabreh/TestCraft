@@ -1,5 +1,7 @@
 # Educational rebuild verification — 2026-11-05
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 ## Next.js build-output isolation
 
 The missing `./5611.js` / `./vendor-chunks/@radix-ui.js` runtime errors came from mixed development and production output in `.next`: the production chunk existed in `server/chunks`, while the development webpack runtime expected a different layout. Stopped the affected project server and removed only its verified generated `.next` directory. `next.config.mjs` now selects `.next-dev` for `PHASE_DEVELOPMENT_SERVER` and `.next` for production build/start. Added the development directory to `.gitignore` and generated-type includes; adjusted the config consumer and added a phase-isolation regression test.

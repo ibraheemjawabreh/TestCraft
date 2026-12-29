@@ -1,5 +1,7 @@
 # Codex backend and content handoff — 2026-11-03
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 Final integration note: the implementation uses migrations 020–033, Next 15.5.28/React 19.3.1/Zod 4.6.7. Prompt 3 added the release audit, runbook, a deterministic full-flow database test, duplicate challenge request coverage, and shared origin/admin checks on all challenge mutation routes. Final local verification is 27 automated tests, type-check/content validation/build, and 7/7 isolated Chromium scenarios. Production remains gated by the missing approved Master Curriculum, schema reconciliation and real Supabase acceptance. No live migration, import, provider call or publication was performed. See `RELEASE_AUDIT.md` and `TESTCRAFT_GO_LIVE.md`.
 
 ## Prompt 1 revalidation — 2026-11-03

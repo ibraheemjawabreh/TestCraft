@@ -1,5 +1,7 @@
 # Educational subsystem rebuild — 2026-11-05
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 The connected TestCraft database was subsequently audited, backed up at the public schema/data level, restored into an isolated test database, and repaired additively through migration `20261105094731` (027 + 034 + 035). Existing records and Auth account fingerprints were preserved. See `EDUCATIONAL_VERIFICATION.md` for exact live results and backup scope. No reset, deletion or content seed was performed.
 
 ## Audit before changes

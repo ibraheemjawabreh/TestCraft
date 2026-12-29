@@ -1,5 +1,7 @@
 # TestCraft Phase 3 — Navigation, profile and account
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 Phase 3 is on `codex/testcraft-phase-3`, based on the locally verified Phase 2 checkpoint `9123fd2`. The [Phase 1](PERFORMANCE_PHASE_1.md), [Phase 1.5](PERFORMANCE_PHASE_1_5.md), and [Phase 2](PHASE_2_HOMEPAGE_LEARNING_PATHS.md) reports were reviewed first. The Phase 2 handoff recorded its catalog migration as pending. Read-only inspection for this phase confirmed both Phase 2 RPCs in the hosted project and counted 98 published, unarchived lessons.
 
 ## Navigation

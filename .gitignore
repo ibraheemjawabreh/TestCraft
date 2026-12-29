@@ -27,6 +27,7 @@ yarn-error.log*
 .env
 .env.*
 *.env
+*.env.*
 !.env.example
 .netlify/
 
@@ -43,3 +44,17 @@ next-env.d.ts
 playwright-report/
 test-results/
 content/private-exports/
+*.lnk
+*.log
+*.dump
+*.sql.gz
+*.backup
+*.p12
+*.key
+/.supabase/
+/supabase/.temp/
+/marketing/**/*.zip
+/marketing/**/*.mp4
+/marketing/**/*.wav
+/marketing/**/*.mp3
+/marketing/**/renders/

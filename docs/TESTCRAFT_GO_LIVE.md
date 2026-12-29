@@ -1,5 +1,7 @@
 # TestCraft deployment and curriculum runbook
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 This checkout contains nine authored bilingual drafts and a resumable generation workflow. No live database migration, import, generation or publication was performed during implementation. Start on a separate Supabase test project.
 
 ## 1. Confirm the existing database and retain a recovery copy
