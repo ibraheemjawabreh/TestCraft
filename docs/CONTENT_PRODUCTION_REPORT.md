@@ -1,5 +1,7 @@
 # Content production report — 2026-11-03
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 ## Verified output
 
 All counts below come from `content/pilot-bundle.json`, `content/production-counts.json`, `content/lessons/`, and `content/verified-manifest.json`. They describe versioned files, not live Supabase rows.

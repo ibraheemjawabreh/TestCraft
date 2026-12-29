@@ -24,7 +24,7 @@ export function Logo({ locale, href, className, textClassName }: LogoProps) {
         decoding="async"
         width={36}
         height={36}
-        className="size-9 shrink-0 object-contain"
+        className="size-9 shrink-0 rounded-lg bg-[#191512] object-contain dark:bg-transparent"
       />
       {/* ── Wordmark ──────────────────────────────────────────────────── */}
       <span dir="ltr" className="site-brand-word font-heading text-lg font-bold tracking-tight select-none">

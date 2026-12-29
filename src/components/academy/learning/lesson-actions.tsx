@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useLessonProgress } from './lesson-progress'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { LinkFeedback } from '@/components/layout/link-feedback'
 import { CheckCircle2, ArrowRight, ClipboardCheck, Loader2 } from 'lucide-react'
 import { actionCompleteLesson } from '@/lib/academy/actions/progress-actions'
 import type { Dictionary } from '@/i18n/types'
@@ -109,6 +110,7 @@ export function LessonActions({
           >
             {nextModule ? (locale === 'ar' ? 'الوحدة التالية' : 'Next module') : dictionary.learning.nextLesson}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <LinkFeedback />
           </Link>
         )}
       </div>

@@ -6,6 +6,7 @@ import { safeLearningRedirect, studentHomePath } from './lib/auth/learning-redir
 
 export async function middleware(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl
+  if (pathname === '/robots.txt' || pathname === '/sitemap.xml') return NextResponse.next()
   // These handlers validate the user and can refresh cookies themselves.
   if (pathname === '/api/assessments' || pathname === '/api/academy/activities' || pathname === '/api/academy/lesson-open' ||
       pathname === '/api/academy/lab' || pathname === '/api/academy/reports' || pathname === '/api/academy/challenges/start' ||
@@ -89,10 +90,10 @@ async function handleSupabaseAuth(
 
   const learningStart = !!locale && (pathname === `${prefix}/learn` ||
     /^\/learning-paths\/[^/]+\/start$/.test(pathname.slice(prefix.length)))
-  const marketing = !!locale && (pathname === prefix || pathname === `${prefix}/privacy` || pathname === `${prefix}/terms`)
+  const marketing = !!locale && ['', '/about', '/contact', '/privacy', '/terms'].includes(pathname.slice(prefix.length))
   const catalog = pathname === `${prefix}/learning-paths` || pathname.startsWith(`${prefix}/learning-paths/`)
   const recovery = pathname === prefix + '/forgot-password' || pathname === prefix + '/update-password'
-  const accountPage = pathname === `${prefix}/profile` || pathname === `${prefix}/settings`
+  const accountPage = pathname === `${prefix}/profile` || pathname === `${prefix}/settings` || pathname === `${prefix}/feedback`
   if (locale && (marketing || catalog || learningStart || recovery || accountPage || pathname === `${prefix}/academy` || pathname.startsWith(`${prefix}/academy/`))) {
     // Read/refresh the cookie here. The layout and pages verify the user with
     // Auth and check the database role in requireTester() before serving data.

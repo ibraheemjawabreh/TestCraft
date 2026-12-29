@@ -1,5 +1,7 @@
 # Original Master Curriculum required
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 The exact approved Master Curriculum was not included. The planning estimates (9 Core paths, approximately 273 Core and 73 Advanced lessons) are not a source manifest.
 
 Available verified source: `src/lib/admin/seeder.ts`, baseline commit `100a4fc`: QA Foundations / intro-to-qa (3 lessons), manual-testing-fundamentals (3), bug-reporting-and-defect-management (3). These are demo inventory titles, not a claim of canonical approval. See `content/verified-manifest.json` for their exact scoped keys and provenance.

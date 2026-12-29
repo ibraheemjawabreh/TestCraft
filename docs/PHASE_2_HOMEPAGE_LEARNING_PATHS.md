@@ -1,5 +1,7 @@
 # TestCraft Phase 2 — Homepage and learning paths
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 Phase 2 is on `codex/testcraft-phase-2`, based on the verified local Phase 1.5 checkpoint `0a9204c`. See the [Phase 1 baseline](PERFORMANCE_PHASE_1.md) and the [Phase 1.5 report](PERFORMANCE_PHASE_1_5.md).
 
 ## Public experience

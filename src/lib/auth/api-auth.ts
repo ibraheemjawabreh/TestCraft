@@ -14,15 +14,27 @@ export async function apiUser(admin=false) {
   return {db,user}
 }
 export function checkOrigin(request:Request, options?: { allowIncomingHost: boolean }) {
-  const origin = request.headers.get('origin')
-  if (!origin) return
+  const site = request.headers.get('sec-fetch-site')
+  const reject = () => new ApiError(403,'Cross-origin mutation rejected')
+  if (site === 'cross-site') throw reject()
+  let origin = request.headers.get('origin')
+  if (origin === null) {
+    const referer = request.headers.get('referer')
+    if (referer) {
+      try { origin = new URL(referer).origin } catch { throw reject() }
+    } else {
+      // A cookie-authenticated browser must supply evidence of a same-origin request.
+      if (site === 'same-origin' || (!site && !request.headers.has('cookie'))) return
+      throw reject()
+    }
+  }
   const url = new URL(request.url)
   if (origin === url.origin) return
   // Next can normalize a loopback URL to localhost even when the browser
   // used 127.0.0.1. Match the actual Host; do not trust forwarded-host input.
   const host = options?.allowIncomingHost && request.headers.get('host')
   if (host && origin === url.protocol + '//' + host) return
-  throw new ApiError(403,'Cross-origin mutation rejected')
+  throw reject()
 }
 export function apiFailure(error:unknown) {
   if (error instanceof ApiError) return Response.json({error:error.message},{status:error.status})
@@ -30,6 +42,10 @@ export function apiFailure(error:unknown) {
   if (error instanceof Error && error.name==='ZodError') return Response.json({error:'Validation failed',details:JSON.parse(error.message)},{status:400})
   const databaseError = error instanceof Error ? error as Error & { code?: string } : null
   if (databaseError?.code === 'PGRST205' || /could not find (?:the )?table .* in the schema cache/i.test(databaseError?.message ?? '')) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error('TestCraft API: database schema unavailable')
+      return Response.json({error:'Service temporarily unavailable.'},{status:503})
+    }
     return Response.json({
       error: 'Curriculum database schema is unavailable: table "curriculum_sources" does not exist in Supabase. Please run the consolidated SQL file "supabase/apply_curriculum_factory_migrations.sql" in your Supabase Dashboard -> SQL Editor, then reload.',
     }, { status: 503 })

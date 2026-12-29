@@ -13,6 +13,8 @@ import {PracticalAppRenderer} from '../src/components/practical-apps/PracticalAp
 import {BugReportForm} from '../src/components/academy/challenges/bug-report-form'
 import {MyChallengeReports} from '../src/components/academy/challenges/my-challenge-reports'
 import {ReviewForm} from '../src/components/admin/challenges/review-form'
+import {FeedbackPortal} from '../src/components/feedback/feedback-portal'
+import {FeedbackTriageForm} from '../src/components/feedback/feedback-triage-form'
 const f=(window as any).__FIXTURE__,locale=f.locale as 'en'|'ar',dictionary=locale==='ar'?ar:en
 document.documentElement.dir=locale==='ar'?'rtl':'ltr'
 const pair=z.object({en:z.string(),ar:z.string()})
@@ -59,6 +61,8 @@ function App(){
    <BugReportForm challengeId={f.challenge.id} locale={locale} dictionary={dictionary}/>
    <MyChallengeReports reports={f.reports} locale={locale} base={'/' + locale + '/academy/challenges/' + f.challenge.id}/></>}
   {f.view==='review'&&<ReviewForm attemptData={f.review} dictionary={dictionary} locale={locale}/>}
+  {f.view==='feedback'&&<FeedbackPortal locale={locale} initialItems={f.feedbackItems||[]} initialError={null} initialFromPath={'/'+locale+'/academy/home'} appVersion="0.1.0"/>}
+  {f.view==='feedback-admin'&&f.feedbackDetail?.item&&<FeedbackTriageForm initialDetail={f.feedbackDetail} locale={locale}/>}
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

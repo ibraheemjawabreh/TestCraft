@@ -1,5 +1,7 @@
 # TestCraft Evaluation Model
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 TestCraft's primary value for testers comes from practically applying QA theories inside realistic scenarios. The evaluation model connects learning with action through a structured feedback loop involving Secret Keys (Hidden Bugs), User Submissions (Reports), AI Evaluation, and Human Review.
 
 ## The Core Concept

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>TestCraft launch • 1.0</title>
+<link rel="stylesheet" href="poster.css">
+<body>
+<main>
+<header><img src="assets/logo.png" alt="TestCraft"><span>Version 1.0</span></header>
+<section class="lead">
+<h1><span>Introducing</span> <strong>Test<em>Craft</em></strong></h1>
+<h2>Your Journey into <br>Software Testing <wbr>Starts Here.</h2>
+</section>
+<div class="orbit"></div>
+<figure>
+<div class="desktop"><img alt="TestCraft on desktop"><i></i></div>
+<div class="phone"><img alt="TestCraft on mobile"></div>
+</figure>
+<div class="stats">
+<div>3<small>Learning Paths</small></div>
+<div>14<small>Modules</small></div>
+<div>98<small>Lessons</small></div>
+<div>70<small>Assessment Questions</small></div>
+</div>
+<div class="paths"><span>QA Foundations</span><span>Web Application Testing</span><span>API Testing</span></div>
+<footer><span>Learn. Practice. Improve.</span><a href="https://testcraftt.netlify.app">testcraftt.netlify.app <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 20 20 4M5 4h15v15"/></svg></a></footer>
+</main>
+<script>
+const params=new URLSearchParams(location.search)
+const variant=params.get('concept')||'minimal'
+document.body.className=variant+' '+(params.get('size')||'portrait')
+const reversed=variant==='bold'
+document.querySelector('.desktop img').src='assets/'+(reversed?'light':'dark')+'-desktop.png'
+document.querySelector('.phone img').src='assets/'+(reversed?'dark':'light')+'-phone.png'
+</script>
+</body></html>

@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { readForViewer } from '@/lib/auth/viewer'
 import { getLocalizedContent, getLocalizedArray } from '@/lib/i18n/content'
 import type { Locale } from '@/i18n/config'
 
@@ -41,7 +42,6 @@ interface LessonPageData {
 const lessonColumns = 'id,module_id,learning_path_id,title,title_en,title_ar,slug,summary,summary_en,summary_ar,objectives_en,objectives_ar,estimated_minutes,difficulty,sort_order,learning_modules(title_en,title_ar)'
 
 export async function getLessonWithModuleGate(
-  userId: Promise<string | null>,
   lessonId: string,
   locale: Locale,
 ): Promise<Result<LessonPageData>> {
@@ -51,8 +51,8 @@ export async function getLessonWithModuleGate(
     const [lessonResult, progressResult, navigationResult] = await Promise.all([
       db.from('lessons').select(`${lessonColumns},${contentField}` as const)
         .eq('id', lessonId).eq('is_published', true).single(),
-      userId.then(async id => id ? db.from('lesson_progress').select('completed_at,last_opened_at')
-        .eq('user_id', id).eq('lesson_id', lessonId).maybeSingle() : { data: null }),
+      readForViewer(id => db.from('lesson_progress').select('completed_at,last_opened_at')
+        .eq('user_id', id).eq('lesson_id', lessonId).maybeSingle()),
       db.rpc('curriculum_lesson_navigation', { p_lesson: lessonId }),
     ])
     if (lessonResult.error || !lessonResult.data) return { data: null, error: 'Lesson not found or not published.' }
@@ -79,7 +79,7 @@ export async function getLessonWithModuleGate(
 
     const content = await readContent()
     const moduleData = Array.isArray(lesson.learning_modules) ? lesson.learning_modules[0] : lesson.learning_modules
-    const progress = progressResult.data
+    const progress = progressResult?.data ?? null
     return {
       data: {
         navigation,

@@ -9,17 +9,24 @@ import {
   FileCheck2,
   Inbox,
   CheckCircle2,
+  MessageSquareWarning,
 } from 'lucide-react'
 import { resolveLocale } from '@/lib/locale'
+import { requireAdmin } from '@/lib/auth/require-admin'
 import { workspace, type PageProps } from '@/lib/admin/workspace'
+import { readAdminFeedbackSummary } from '@/lib/feedback/data'
 import { language } from '@/lib/assessments/copy'
 import { Recent, Unavailable } from '@/components/admin/workspace'
 export default async function Dashboard({ params }: PageProps) {
   const locale = resolveLocale((await params).locale),
     t = language(locale),
     base = '/' + locale + '/admin/'
-  const data = await workspace(locale, 'dashboard')
+  const [data, feedbackSummary] = await Promise.all([
+    workspace(locale, 'dashboard'),
+    requireAdmin(locale).then(({ user }) => readAdminFeedbackSummary(user.id)),
+  ])
   if (!data) return <Unavailable locale={locale} />
+  const unresolvedFeedback = feedbackSummary?.unresolved ?? 0
   const { paths, attempts, participants, assessed, participation, pending, finalized, learners } = data
   const units = paths.flatMap((p) => p.modules),
     live = units.filter((m) => m.live)
@@ -53,6 +60,7 @@ export default async function Dashboard({ params }: PageProps) {
     [BookOpen, t('Manage learning paths', 'إدارة مسارات التعلّم'), 'curriculum'],
     [ClipboardCheck, t('Assessment Studio', 'استوديو التقييمات'), 'assessments'],
     [FileCheck2, t('Review assessments', 'مراجعة التقييمات'), 'assessment-reviews'],
+    [MessageSquareWarning, t('User feedback', 'ملاحظات المستخدمين'), 'feedback'],
     [Users, t('Manage users', 'إدارة المستخدمين'), 'users'],
     [UserPlus, t('Invite administrator', 'دعوة مدير'), 'users?tab=invitations'],
   ] as const
@@ -160,7 +168,15 @@ export default async function Dashboard({ params }: PageProps) {
         })}
       </section>
       <section className="panel">
-        <h2>{t('Assessment activity', 'نشاط التقييمات')}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2>{t('Assessment activity', 'نشاط التقييمات')}</h2>
+          {feedbackSummary !== null && (
+            <Link href={base + 'feedback?status=unresolved'} className="tag hover:underline">
+              <MessageSquareWarning size={14} aria-hidden="true" />
+              {t('Unresolved feedback', 'ملاحظات غير محلولة')}: {unresolvedFeedback}
+            </Link>
+          )}
+        </div>
         <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
           {[
             [participants, t('Participants', 'المشاركون')],

@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   Award,
   Users,
+  MessageSquareWarning,
   Archive,
   ExternalLink,
 } from 'lucide-react'
@@ -24,6 +25,7 @@ export function navigation(locale: Locale, pathname: string) {
     ['/assessment-reviews', ar ? 'مراجعات التقييمات' : 'Assessment Reviews', ClipboardCheck],
     ['/achievements', ar ? 'الإنجازات' : 'Achievements', Award],
     ['/users', ar ? 'المستخدمون والصلاحيات' : 'Users & Access', Users, ar ? 'الإدارة' : 'Management'],
+    ['/feedback', ar ? 'الملاحظات والبلاغات' : 'Feedback', MessageSquareWarning],
     ['/archive', ar ? 'الأرشيف' : 'Archive', Archive, ar ? 'المزيد' : 'More'],
   ] as const
   const key = pathname.slice(root.length + 1).split('/')[0]

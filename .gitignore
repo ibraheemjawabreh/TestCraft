@@ -25,12 +25,11 @@ yarn-error.log*
 
 # Local env files — NEVER commit these
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-local.env
-*.local.env
+.env.*
+*.env
+*.env.*
+!.env.example
+.netlify/
 
 # Vercel
 .vercel
@@ -45,3 +44,17 @@ next-env.d.ts
 playwright-report/
 test-results/
 content/private-exports/
+*.lnk
+*.log
+*.dump
+*.sql.gz
+*.backup
+*.p12
+*.key
+/.supabase/
+/supabase/.temp/
+/marketing/**/*.zip
+/marketing/**/*.mp4
+/marketing/**/*.wav
+/marketing/**/*.mp3
+/marketing/**/renders/

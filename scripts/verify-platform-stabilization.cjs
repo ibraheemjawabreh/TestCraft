@@ -73,7 +73,7 @@ async function measure(page,name,route,ready){
   await expect(s.getByRole('link',{name:'Benchmark lesson 1.12',exact:true})).toHaveAttribute('href','/en/academy/lessons/'+id('lesson1-1-12'))
   await go(s,'/en'+assessment)
   await expect(s.getByText('This assessment or result is unavailable.',{exact:true})).toBeVisible()
-  const denied=await student.request.post(app+'/api/assessments',{data:{action:'submit',module:moduleId,version:1,request:randomUUID(),answers:{[automatic.id]:'true'}}})
+  const denied=await student.request.post(app+'/api/assessments',{headers:{Origin:app},data:{action:'submit',module:moduleId,version:1,request:randomUUID(),answers:{[automatic.id]:'true'}}})
   assert.equal(denied.status(),404)
   const anonymous=await guest.request.get(app+'/en'+assessment,{maxRedirects:0})
   assert.equal(anonymous.status(),307)

@@ -1,5 +1,7 @@
 # Learning experience handoff — 2026-11-03
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 Implemented sequentially by Codex in the same checkout after backend checkpoint fb4881a. No external Antigravity process or parallel agent edited these files.
 
 ## Working interfaces

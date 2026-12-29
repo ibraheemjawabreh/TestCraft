@@ -1,0 +1,119 @@
+1
+00:00:00,152 --> 00:00:03,892
+Want to start your journey in software testing
+and quality assurance,
+
+2
+00:00:03,902 --> 00:00:06,120
+but don't know where to begin?
+
+3
+00:00:06,347 --> 00:00:09,613
+Meet TestCraft, a learning platform I developed
+
+4
+00:00:09,623 --> 00:00:11,921
+to make software testing easier to learn
+
+5
+00:00:11,931 --> 00:00:15,920
+through a combination of theory
+and practical experience.
+
+6
+00:00:16,147 --> 00:00:19,721
+Start your journey through three
+specialized learning paths
+
+7
+00:00:19,731 --> 00:00:21,725
+covering QA foundations,
+
+8
+00:00:21,735 --> 00:00:23,450
+web application testing
+
+9
+00:00:23,460 --> 00:00:26,220
+and API testing.
+
+10
+00:00:26,446 --> 00:00:28,428
+Learn at your own pace
+
+11
+00:00:28,438 --> 00:00:31,507
+through structured lessons, practical examples
+
+12
+00:00:31,517 --> 00:00:34,374
+and realistic workplace scenarios,
+
+13
+00:00:34,384 --> 00:00:37,520
+with support for both Arabic and English.
+
+14
+00:00:37,746 --> 00:00:39,343
+Put your skills to the test
+
+15
+00:00:39,353 --> 00:00:42,003
+with interactive assessments,
+
+16
+00:00:42,013 --> 00:00:44,336
+and practice designing test cases,
+
+17
+00:00:44,346 --> 00:00:46,341
+writing bug reports
+
+18
+00:00:46,351 --> 00:00:48,320
+and analyzing software issues.
+
+19
+00:00:48,550 --> 00:00:51,480
+Track your progress, earn achievement badges
+
+20
+00:00:51,490 --> 00:00:52,806
+and discover how your skills develop
+
+21
+00:00:52,816 --> 00:00:55,720
+throughout your learning journey.
+
+22
+00:00:55,946 --> 00:00:59,303
+Three learning paths, fourteen modules,
+
+23
+00:00:59,313 --> 00:01:01,134
+ninety-eight lessons
+
+24
+00:01:01,144 --> 00:01:02,914
+and seventy assessment questions,
+
+25
+00:01:02,924 --> 00:01:05,320
+all in one learning experience.
+
+26
+00:01:05,550 --> 00:01:07,889
+And this is just the beginning.
+
+27
+00:01:07,899 --> 00:01:09,646
+Join TestCraft today
+
+28
+00:01:09,656 --> 00:01:11,786
+and start developing your skills
+
+29
+00:01:11,796 --> 00:01:14,500
+in software testing and quality assurance.
+

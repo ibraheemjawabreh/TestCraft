@@ -1,159 +1,143 @@
+<p align="center"><img src="docs/assets/branding/logo.png" width="76" alt="TestCraft"></p>
+
 # TestCraft
 
-The integrated Curriculum Factory now provides verified JSON/CSV import, budgeted resumable draft generation, bilingual revision/activity editing, explicit publication and private backups in the existing admin workspace. Learners have persisted checks and controlled login, registration and storefront practice apps.
+![TestCraft — Learn. Practice. Improve.](docs/assets/branding/banner.png)
 
-Actual authored pilot: **1 path, 3 modules, 9 English/Arabic lesson drafts, and 36 question/practice items**. The pilot is noncanonical and remains unpublished pending editorial approval. The approved Master Curriculum and live Supabase row counts are unavailable; no 273/73/346-lesson coverage or live insertion is claimed.
+![Next.js 15](https://img.shields.io/badge/Next.js-15-222222) ![React 19](https://img.shields.io/badge/React-19-156079) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6) ![Supabase](https://img.shields.io/badge/Supabase-126849)
 
-- [Release audit and executed tests](docs/RELEASE_AUDIT.md)
-- [Migration, configuration and admin runbook](docs/TESTCRAFT_GO_LIVE.md)
-- [Exact content production report](docs/CONTENT_PRODUCTION_REPORT.md)
-- [Missing curriculum source](docs/CURRICULUM_SOURCE_MISSING.md)
+**Learn. Practice. Improve.** · [Open TestCraft](https://testcraftt.netlify.app) · [العربية](README.ar.md) · [v1.0.0 in preparation](docs/releases/v1.0.0.md)
 
-Use `npm ci`, `npm run content:validate`, `npm run type-check`, `npm test`, `npm run build` and `npm run test:ui`. Browser tests need `npx playwright install chromium`. The verified runtime is Next15.5.28 / React19 with Node24. Apply new migrations020–033 only after reconciling the existing database through019; historical base migrations002/003 are absent, so this checkout does not verify a fresh production bootstrap. Never replay the old attempt-rebuild migration on existing student data. Migration033 adds a separate admin approval step before a curriculum revision can replace an unpublished draft.
+TestCraft is a bilingual learning platform for Software Testing and Quality Assurance. It pairs structured lessons with practical exercises, interactive assessments and progress tracking.
 
-`next dev` writes to `.next-dev`; `next build` and `next start` use `.next`. Separate output directories prevent development and production webpack chunks from overwriting one another. Restart development after changing this configuration. If older output is mixed, stop this project's Next processes and remove only the generated `.next` / `.next-dev` directories before regenerating them; source files and database data are not involved.
+## About TestCraft
 
-![TestCraft Platform](public/screenshots/hero-banner.png)
+A tester needs to decide what to check, how to describe a failure and which evidence helps a developer reproduce it. TestCraft helps beginners, developers and early-career testers practice these decisions in Arabic or English. Each path connects concepts to examples and gives learners a way to check their understanding before moving on.
 
-TestCraft is a bilingual (Arabic & English) QA learning platform designed to help learners study Quality Assurance through structured learning paths, modules, lessons, and hands-on practical testing challenges. The platform features an extensive gamification engine that evaluates bug reports, tracks progress, and rewards users with XP, Levels, Ranks, and Badges as they advance in their QA journey.
+## How learning works
 
----
+- **Study and practice.** Follow modules in order, try interactive lesson activities and return to completed lessons.
+- **Check your skills.** Module assessments support choices, matching, ordering, scenarios, bug reports and test cases. Structured answers can be scored automatically. Reviewers evaluate written work.
+- **Track progress.** Resume from the student dashboard, see module completion and earn achievement badges.
+- **Choose your experience.** Use Arabic (RTL) or English (LTR), light or dark themes and responsive layouts on phones, tablets and desktops.
+- **Sign in.** Email and Google authentication use Supabase Auth. Server-side session checks and database access policies protect learner records.
 
-## 1. Project Overview
+## Learning paths
 
-TestCraft bridges the gap between theoretical knowledge and practical application in Software Quality Assurance. It provides an immersive environment where students (Testers) can learn QA concepts and immediately apply them by finding and reporting bugs in simulated applications. A robust admin portal allows instructors to review submissions, manage curriculum, and track student progress.
+The public catalog at release preparation lists **3 paths · 14 modules · 98 lessons · 14 module assessments · 70 questions**. The catalog can change independently of the application version.
 
-## 2. Main Features
+| Path | Focus | Modules | Lessons | Assessments |
+| --- | --- | ---: | ---: | ---: |
+| QA Foundations | Testing concepts, test design and communicating defects | 5 | 35 | 5 |
+| Web Application Testing | Browser behavior, forms and end-to-end user journeys | 5 | 35 | 5 |
+| API Testing | HTTP requests, response validation and error handling | 4 | 28 | 4 |
 
-- **Bilingual Interface**: Full support for English (LTR) and Arabic (RTL) with seamless switching.
-- **Role-Based Workflows**: Dedicated interfaces and workflows for both **Testers** and **Admins**.
-- **Structured Curriculum**: Organized learning paths containing modules and lessons.
-- **Hands-on Challenges**: Interactive practical applications where learners apply their knowledge by identifying and documenting bugs.
-- **Dynamic Gamification**: Automated progress tracking with XP, levels, distinct ranks, and achievement badges to maximize learner engagement.
+## Product tour
 
----
+Playwright captures of the public site and isolated student components. The learner profile, progress and assessment example are synthetic.
 
-## 3. Tester Features
+<img src="docs/assets/screenshots/homepage.png" alt="Homepage" width="860">
 
-- **Personalized Academy Dashboard**: Track active modules, recent lessons, and overall progress.
-- **Interactive Lessons**: Read theoretical materials before diving into practical applications.
-- **Practical Challenges & Bug Reporting**: Test simulated, buggy apps and submit structured bug reports (including steps to reproduce, expected vs. actual results, and severity levels).
-- **Progress Tracking**: View total XP, current Level, Rank, and required XP for the next level.
-- **Activity & Feedback Hub**: Review admin feedback on submitted bugs and track earned badges.
+<details>
+<summary>Explore the paths, lesson, assessment and student experience</summary>
 
----
+**Learning paths**
 
-## 4. Admin Features
+<img src="docs/assets/screenshots/paths.png" alt="Learning paths" width="860">
 
-- **Centralized Dashboard**: High-level overview of total active users, pending reports, and active challenges.
-- **Curriculum Management**: Create, edit, and organize learning paths, modules, and lessons.
-- **Challenge Creation**: Design practical challenges and define hidden bugs for automatic or assisted review.
-- **Attempt Review System**: Review student bug reports, map them to hidden bugs, and approve or reject submissions.
-- **User Management**: Monitor student progress, XP, and overall engagement across the platform.
+**Lesson**
 
----
+<img src="docs/assets/screenshots/lesson.png" alt="Lesson" width="860">
 
-## 5. Gamification System
+**Sample assessment**
 
-TestCraft uses an automated gamification engine to motivate learners:
-- **XP (Experience Points)**: Awarded automatically for completing lessons, finding bugs, and submitting perfect bug reports.
-- **Levels**: Calculated dynamically based on total XP (using an incremental scaling formula).
-- **Ranks**: Learners progress through distinct QA titles (e.g., Novice Tester, Bug Hunter, QA Specialist, Automation Engineer).
-- **Badges**: Special visual achievements unlocked for reaching milestones (e.g., "First Bug", "Perfect Challenge").
+<img src="docs/assets/screenshots/assessment.png" alt="Sample assessment" width="860">
 
----
+**Student dashboard**
 
-## 6. Tech Stack
+<img src="docs/assets/screenshots/dashboard.png" alt="Student dashboard" width="860">
 
-- **Framework**: [Next.js](https://nextjs.org/) (App Router, Server Actions)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
-- **UI Components**: [shadcn/ui](https://ui.shadcn.com/) (Radix UI)
-- **Database & Auth**: [Supabase](https://supabase.com/) (PostgreSQL, Row Level Security, Supabase Auth)
-- **Internationalization (i18n)**: Custom middleware and dictionaries for robust RTL/LTR support.
+**Progress**
 
----
+<img src="docs/assets/screenshots/progress.png" alt="Progress" width="860">
 
-## 7. Screenshots
+**Badges**
 
-### Tester Dashboard
-![Tester Dashboard](public/screenshots/tester-dashboard.png)
+<img src="docs/assets/screenshots/badges.png" alt="Badges" width="860">
 
-### Practical Challenge & Bug Reporting
-![Practical Challenge](public/screenshots/practical-challenge.png)
+**Arabic on mobile**
 
-### Gamification & Progress
-![Progress & Badges](public/screenshots/gamification-progress.png)
+<img src="docs/assets/screenshots/mobile.png" alt="Arabic on mobile" width="215">
 
-### Admin Review Portal
-![Admin Review](public/screenshots/admin-review.png)
+</details>
 
----
+## Technology
 
-## 8. How to Run Locally
+| Area | Implementation |
+| --- | --- |
+| Web and server | Next.js 15 App Router, React 19, TypeScript, Server Components, Server Actions and route handlers |
+| Interface | Tailwind CSS, Radix UI, next-themes, locale routes and Arabic/English dictionaries |
+| Data and identity | Supabase Auth, PostgreSQL, row-level security, database functions and Zod validation |
+| Verification and hosting | Node.js tests, PGlite, Playwright, Netlify |
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/your-username/testcraft.git
-   cd testcraft
-   ```
+## Local development
 
-2. **Install dependencies:**
-   ```bash
-   npm ci
-   # or yarn install / pnpm install
-   ```
+Use Node.js 24 and npm 11. Select the reviewed branch or tag you intend to run before installing. The release tag is pending approval.
 
-3. **Set up Environment Variables:**
-   Create a `.env.local` file in the root directory (see section below).
-
-4. **Run the development server:**
-   ```bash
-   npm run dev
-   ```
-
-5. **Open the platform:**
-   Navigate to [http://localhost:3000](http://localhost:3000) in your browser.
-
----
-
-## 9. Environment Variables
-
-To connect the application to Supabase, you must create a `.env.local` file at the root of your project with the following keys:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+```sh
+git clone https://github.com/ibraheemjawabreh/TestCeaft.git
+cd TestCeaft
+npm ci
 ```
 
-*(Optional) If you are writing custom backend scripts, you may also need:*
-```env
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+**Database prerequisite.** Use an isolated development Supabase project with a reconciled schema and synthetic data. Historical migrations 002 and 003 are missing. A clean database bootstrap from this checkout is unverified. Never blindly replay historical migrations against an existing project.
+
+Copy `.env.example` to `.env.local` and replace placeholders with development values. Keep the service key exclusively on the server. Optional generation settings can stay unset for ordinary learning flows.
+
+```dotenv
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_DEV_PROJECT.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR_DEV_PUBLISHABLE_KEY
+SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVER_ONLY_DEV_KEY
+ALLOW_DEMO_SEED=false
 ```
 
----
+Run `npm run dev` and open [English](http://localhost:3000/en) or [Arabic](http://localhost:3000/ar). Development uses `.next-dev`. Production builds use `.next`.
 
-## 10. Demo Accounts
+### Verification and production preview
 
-For demonstration purposes, you can create accounts via the standard signup flow. To test both roles:
-1. **Tester Account**: Sign up normally; new users are assigned the `tester` role by default.
-2. **Admin Account**: You must manually change the user's role to `admin` directly in the Supabase `profiles` table.
+Run in order. The browser suite requires a completed build, free ports 3008 and 3207, and Edge on Windows or `npx playwright install chromium` elsewhere. Use a clean test environment. Stop the development server before starting the production preview on port 3000.
 
----
+```sh
+npm test
+npm run lint
+npm run type-check
+npm run build
+npm run test:ui
+npm start
+```
 
-## 11. Database Notes
+## Repository guide
 
-- **PostgreSQL**: TestCraft relies heavily on Supabase's PostgreSQL database.
-- **Row Level Security (RLS)**: Enforced across tables to ensure `testers` can only see their own progress and submissions, while `admins` have broader access.
-- **Triggers & Functions**: The database utilizes custom triggers to initialize user profiles securely upon signup.
-- **Safe Additive Changes**: The database schema is designed to allow safe, additive extensions (like new challenge types or ranks) without breaking existing data structures.
+| Location | Purpose |
+| --- | --- |
+| `src/app`, `src/components` | Localized routes, server endpoints and interface components |
+| `src/lib`, `src/i18n` | Learning services, validation and dictionaries |
+| `supabase/migrations` | Database evolution |
+| `content`, `public` | Pilot material and public assets. Live catalog counts come from the platform. |
+| `tests`, `scripts` | Regression suites and development tools |
+| `docs`, `marketing` | Release materials, historical engineering reports and brand assets |
 
----
+## Future direction
 
-## 12. Future Improvements
+The [roadmap](ROADMAP.md) explores dedicated practice environments, AI-assisted review of bug reports and test cases, a learning assistant, more paths, business QA services and connections to real testing projects. These are future plans.
 
-- **Rich Text Editor for Bug Reports**: Allow students to embed screenshots and format their bug descriptions.
-- **Interactive Analytics**: Advanced charts for admins to visualize student drop-off rates and challenge difficulty.
-- **Automated Testing Modules**: Introducing courses dedicated specifically to Cypress/Playwright with automated code evaluations.
-- **Team Challenges**: Multiplayer/team-based QA challenges where multiple testers collaborate on a single large application.
-- **Leaderboards**: A global ranking system to foster healthy competition among learners.
+## Founder
+
+**Ibraheem Jawabreh** specializes in web development, mobile application development and software quality assurance.
+
+[LinkedIn](https://www.linkedin.com/in/ibraheem-jawabreh-030983272) · [GitHub](https://github.com/ibraheemjawabreh) · [ibraheemjawabra@gmail.com](mailto:ibraheemjawabra@gmail.com)
+
+[Changelog](CHANGELOG.md) · [Report a security concern](SECURITY.md)
+
+No open-source license is included. Contact the founder about reuse of code, educational material or branding.

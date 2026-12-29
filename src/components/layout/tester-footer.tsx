@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BookOpen, Github, Linkedin, Mail, Trophy } from 'lucide-react'
+import { BookOpen, Github, Linkedin, Mail, MessageSquarePlus, Trophy } from 'lucide-react'
 import { Logo } from '@/components/brand/Logo'
 import { siteConfig } from '@/config/site'
 import type { Locale } from '@/i18n/config'
@@ -11,13 +11,15 @@ export function TesterFooter({ dictionary, locale, publicPage = false }: { dicti
   const t = dictionary.footer
   const prefix = '/' + locale
   const usefulLinks = [
-    ...(publicPage ? [{ label: marketingCopy(locale).paths, href: prefix + '#learning-paths' }] : []),
+    ...(publicPage ? [{ label: t.about, href: prefix + '/about' }] : []),
     ...(!publicPage ? [
       { label: marketingCopy(locale).paths, href: prefix + '/learning-paths', icon: BookOpen },
       { label: t.progress, href: prefix + '/academy/progress', icon: Trophy },
+      { label: locale === 'ar' ? 'إرسال ملاحظة' : 'Send Feedback', href: prefix + '/feedback', icon: MessageSquarePlus },
     ] : []),
     { label: t.privacyPolicy, href: prefix + '/privacy' },
     { label: t.terms, href: prefix + '/terms' },
+    { label: t.contactUs, href: prefix + '/contact' },
   ]
   const contactLinks = [
     { label: t.linkedin, href: siteConfig.creator.linkedin, icon: Linkedin },
@@ -35,7 +37,7 @@ export function TesterFooter({ dictionary, locale, publicPage = false }: { dicti
             <p className="max-w-sm text-sm leading-6 text-muted-foreground">{t.brandDescription}</p>
           </section>
           <section className="min-w-0 space-y-3">
-            <h2 className="text-sm font-semibold">{t.madeBy.replace('{creator}', siteConfig.creator.name)}</h2>
+            <h2 className="text-sm font-semibold">{t.madeBy.replace('{creator}', siteConfig.creator.name.replace(/\b[a-z]/g, letter => letter.toUpperCase()))}</h2>
             <p className="text-sm leading-6 text-muted-foreground">{t.creatorRole.replace('{site}', siteConfig.name)}</p>
           </section>
           <nav className="min-w-0 space-y-2" aria-label={t.contact}>
@@ -59,7 +61,6 @@ export function TesterFooter({ dictionary, locale, publicPage = false }: { dicti
         </div>
         <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-t pt-5 text-xs text-muted-foreground">
           <p>© {new Date().getUTCFullYear()} {siteConfig.name}. {t.allRightsReserved}</p>
-          <p>{t.builtWithCare}</p>
         </div>
       </div>
     </footer>

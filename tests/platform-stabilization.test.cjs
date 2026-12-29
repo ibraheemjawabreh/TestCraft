@@ -56,6 +56,11 @@ test('Phase 5.1 eligibility, educational progress, achievements and preservation
   const before=await hashes(historical)
   await db.exec('set statement_timeout=15000')
   await db.exec(fs.readFileSync('supabase/migrations/'+migration,'utf8'))
+  {
+    const previous = await Promise.all([snapshot(2), snapshot(3), rpc(2,'curriculum_path_study',['bench-1'])])
+    await db.exec(fs.readFileSync('supabase/migrations/20261223115917_learning_latency.sql','utf8'))
+    assert.deepEqual(await Promise.all([snapshot(2), snapshot(3), rpc(2,'curriculum_path_study',['bench-1'])]), previous)
+  }
   if(process.env.TESTCRAFT_DEBUG)console.error('Phase51: migration loaded')
   assert.deepEqual(await hashes(historical),before,'Migration preserves all historical records; no automatic backfill')
   initialLegacy=await hashes(['xp_transactions','bug_reports','challenge_attempts','profiles'])
@@ -86,6 +91,12 @@ test('Phase 5.1 eligibility, educational progress, achievements and preservation
     if(process.env.TESTCRAFT_DEBUG)console.error('Phase51: lesson completed')
     assert.equal(result.moduleCompleted,true)
     assert.equal(result.nextLessonId,id('lesson1-2-1'))
+    {
+      const fresh = await rpc(2,'curriculum_lesson_navigation',[lesson])
+      assert.deepEqual(result.navigation, {completed:fresh.completed,total:fresh.total,
+        next:{id:fresh.next.id,available:fresh.next.available}})
+      assert.equal((await rpc(2,'curriculum_path_study',[null])).lesson_id,result.nextLessonId)
+    }
     assert.equal(await rpc(2,'curriculum_can_read_lesson',[id('lesson1-2-1')]),true)
     assert.equal((await studio(2,'load',module)).version,1)
     const study=await rpc(2,'curriculum_path_study',['bench-1'])

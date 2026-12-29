@@ -1,0 +1,521 @@
+# TestCraft — Official Launch Promotional Video v1.0
+
+## 1. Project Objective
+
+Create a high-quality, professional promotional video announcing the official launch of TestCraft v1.0, an educational platform specializing in Software Testing and Quality Assurance.
+
+The primary deliverable must be a fully rendered, ready-to-publish promotional video containing:
+
+- Professional Arabic voice-over narration.
+- Synchronized English subtitles.
+- Original background music.
+- Real application footage.
+- Professional motion graphics.
+- Smooth cinematic transitions.
+- Animated branding and typography.
+
+The video must require no additional editing before publication.
+
+## 2. Initial Project Inspection
+
+Before creating the video:
+
+- Inspect the existing TestCraft project structure.
+- Locate the original TestCraft logo and branding assets.
+- Review the existing visual identity, colors and typography.
+- Inspect the actual homepage, learning paths, lessons, assessments, student dashboard and progress pages.
+- Review existing marketing assets inside marketing/launch-v1/ if available.
+- Identify available video rendering, audio generation and browser automation capabilities.
+
+Use the existing application as the primary visual reference.
+
+Do not modify the application itself.
+
+## 3. Creative Direction
+
+Create a premium technology startup product-launch advertisement.
+
+The video should feel modern, elegant, educational, inspiring and professionally produced.
+
+Visual requirements:
+
+- Preserve TestCraft's original visual identity.
+- Use the actual platform colors and logo.
+- Use elegant animated typography.
+- Include realistic desktop and mobile device mockups where appropriate.
+- Use smooth zooms, camera movements and transitions.
+- Use subtle lighting, shadows and depth.
+- Highlight important interface elements through controlled animation.
+- Maintain excellent readability on mobile devices.
+- Avoid unnecessary visual clutter.
+- Avoid excessive glowing effects.
+- Avoid generic stock footage.
+- Avoid repetitive transitions.
+- Avoid a PowerPoint-style presentation.
+
+Target duration: 60–75 seconds.
+
+Adjust the duration naturally according to the narration and visual content.
+
+## 4. Voice-Over Production
+
+Generate an actual professional Arabic male voice-over.
+
+Voice characteristics:
+
+- Natural human-like Arabic pronunciation.
+- Modern Standard Arabic with a warm, conversational delivery.
+- Confident, clear and engaging.
+- Professional commercial advertisement tone.
+- Natural breathing, pacing and pauses.
+- Avoid robotic speech.
+- Avoid excessive enthusiasm.
+- Avoid unnatural acceleration.
+
+Pronunciation requirements:
+
+- TestCraft: تِست كرافت
+- QA: كيو إيه
+- API: إيه بي آي
+
+Generate the narration separately for each scene to achieve accurate synchronization.
+
+Use the approved Arabic narration script below.
+
+Inspect available high-quality text-to-speech engines and audio generation capabilities.
+
+Prefer an available high-quality Arabic voice.
+
+If external paid APIs are required, do not incur charges without explicit approval. Investigate available local or free alternatives first.
+
+Do not substitute narration with text-only scenes.
+
+## 5. Official Storyboard and Narration
+
+### Scene 01 — The Hook
+Approximate duration: 0–7 seconds.
+
+Visual direction:
+
+- Begin with a dark branded background.
+- Introduce subtle animated interface elements.
+- Reveal a brief preview of TestCraft.
+- Create an engaging opening that captures attention immediately.
+
+Arabic narration:
+
+"هل ترغب في دخول عالم اختبار البرمجيات وضمان الجودة، لكنك لا تعرف من أين تبدأ؟"
+
+English subtitles:
+
+"Want to start your journey in software testing and quality assurance, but don't know where to begin?"
+
+Arabic on-screen headline:
+
+من أين تبدأ رحلتك في عالم الـ QA؟
+
+### Scene 02 — Introducing TestCraft
+Approximate duration: 7–16 seconds.
+
+Visual direction:
+
+- Reveal the original TestCraft logo.
+- Transition smoothly into the actual homepage.
+- Demonstrate the homepage using controlled scrolling and camera movement.
+
+Arabic narration:
+
+"تعرّف على تيست كرافت، منصة تعليمية طوّرتُها لتسهيل تعلّم اختبار البرمجيات، من خلال تجربة تجمع بين المعرفة النظرية والتطبيق العملي."
+
+English subtitles:
+
+"Meet TestCraft, a learning platform I developed to make software testing easier to learn through a combination of theory and practical experience."
+
+Arabic on-screen headline:
+
+تعرّف على TestCraft
+
+### Scene 03 — Learning Paths
+Approximate duration: 16–26 seconds.
+
+Visual direction:
+
+- Showcase the three actual learning paths.
+- Highlight each learning path individually.
+- Use elegant transitions between the different paths.
+
+Arabic narration:
+
+"ابدأ رحلتك عبر ثلاثة مسارات تعليمية متخصصة، تشمل أساسيات ضمان الجودة، واختبار تطبيقات الويب، واختبار واجهات برمجة التطبيقات."
+
+English subtitles:
+
+"Start your journey through three specialized learning paths covering QA foundations, web application testing and API testing."
+
+Display the actual learning path names:
+
+- QA Foundations
+- Web Application Testing
+- API Testing
+
+### Scene 04 — Learning Experience
+Approximate duration: 26–37 seconds.
+
+Visual direction:
+
+- Navigate through actual learning modules.
+- Open a real lesson.
+- Demonstrate lesson content and practical examples.
+- Showcase the available learning activities.
+- Demonstrate switching between Arabic and English.
+- Briefly showcase Light and Dark modes.
+
+Arabic narration:
+
+"تعلّم بالسرعة التي تناسبك، من خلال دروس منظّمة، وأمثلة تطبيقية، وسيناريوهات تحاكي مواقف من بيئة العمل، مع دعم كامل للغتين العربية والإنجليزية."
+
+English subtitles:
+
+"Learn at your own pace through structured lessons, practical examples and realistic workplace scenarios, with support for both Arabic and English."
+
+Arabic on-screen headline:
+
+تعلّم بالأسلوب الذي يناسبك
+
+### Scene 05 — Interactive Assessments
+Approximate duration: 37–48 seconds.
+
+Visual direction:
+
+Show actual assessment interfaces, including:
+
+- Multiple-choice questions.
+- Matching questions.
+- Ordering activities.
+- Categorization questions.
+- Practical scenarios.
+- Test case writing.
+- Bug reporting.
+
+Use natural cursor movements and realistic interaction animations.
+
+Never reveal assessment answer keys.
+
+Arabic narration:
+
+"ضع مهاراتك تحت الاختبار من خلال تقييمات تفاعلية متنوعة، وتدرّب على تصميم حالات الاختبار، وكتابة تقارير الأخطاء، وتحليل المشكلات البرمجية."
+
+English subtitles:
+
+"Put your skills to the test with interactive assessments, and practice designing test cases, writing bug reports and analyzing software issues."
+
+Arabic on-screen headline:
+
+اختبر مهاراتك
+
+### Scene 06 — Progress and Achievements
+Approximate duration: 48–56 seconds.
+
+Visual direction:
+
+- Showcase the actual student dashboard.
+- Highlight learning progress.
+- Display completed lessons and modules.
+- Show existing achievement badges.
+- Use smooth progress animations based on synthetic demo data.
+
+Arabic narration:
+
+"تابع تقدّمك، واكتسب شارات الإنجاز، وتعرّف على مستواك مع كل خطوة تنجزها في رحلتك التعليمية."
+
+English subtitles:
+
+"Track your progress, earn achievement badges and discover how your skills develop throughout your learning journey."
+
+Arabic on-screen headline:
+
+تابع تقدّمك واحتفل بإنجازاتك
+
+### Scene 07 — Platform Statistics
+Approximate duration: 56–65 seconds.
+
+Visual direction:
+
+Create an elegant animated statistics sequence.
+
+Verify the following statistics against the actual published platform content before rendering:
+
+- 3 Learning Paths
+- 14 Modules
+- 98 Lessons
+- 70 Assessment Questions
+
+Use animated counters and professional motion typography.
+
+Arabic narration:
+
+"ثلاثة مسارات تعليمية، وأربع عشرة وحدة، وثمانية وتسعون درسًا، وسبعون سؤالًا تقييميًا، ضمن تجربة تعليمية متكاملة."
+
+English subtitles:
+
+"Three learning paths, fourteen modules, ninety-eight lessons and seventy assessment questions, all in one learning experience."
+
+Arabic on-screen statistics:
+
+3 مسارات تعليمية
+14 وحدة تعليمية
+98 درسًا
+70 سؤالًا تقييميًا
+
+If verified statistics differ, update narration, subtitles and visuals consistently before rendering.
+
+### Scene 08 — Official Launch and Closing
+Approximate duration: 65–75 seconds.
+
+Visual direction:
+
+- Return to the original TestCraft logo.
+- Use a polished closing animation.
+- Display the official version number.
+- Display the website URL clearly.
+- Keep the final screen visible long enough to read.
+
+Arabic narration:
+
+"وهذه مجرد البداية. انضم إلى تيست كرافت اليوم، وابدأ رحلتك نحو تطوير مهاراتك في عالم اختبار البرمجيات وضمان الجودة."
+
+English subtitles:
+
+"And this is just the beginning. Join TestCraft today and start developing your skills in software testing and quality assurance."
+
+Closing screen:
+
+TestCraft v1.0
+
+تعلّم. تدرّب. تطوّر.
+
+ابدأ رحلتك الآن
+
+https://testcraftt.netlify.app
+
+## 6. English Subtitle Requirements
+
+The spoken language must be Arabic.
+
+The subtitles displayed at the bottom of the video must be English.
+
+- Use accurate and natural English translations.
+- Synchronize subtitles with actual spoken audio.
+- Split long sentences into readable segments.
+- Maximum two subtitle lines at a time.
+- Use professional white typography.
+- Use subtle shadows or translucent backgrounds.
+- Maintain sufficient contrast.
+- Respect mobile and desktop safe areas.
+- Avoid covering important interface elements.
+- Do not display Arabic subtitles.
+- Burn English subtitles directly into the final videos.
+- Export a separate English SRT file.
+
+Arabic promotional headlines may appear independently from English subtitles.
+
+## 7. Background Music and Sound Design
+
+Generate an original instrumental soundtrack designed specifically for this promotional video.
+
+Music direction:
+
+- Modern technology atmosphere.
+- Inspiring and optimistic.
+- Subtle electronic elements.
+- Elegant and professional.
+- No vocals.
+- No distracting melodies.
+- Smooth introduction and ending.
+
+Audio production requirements:
+
+- Keep Arabic narration clear and dominant.
+- Automatically lower music volume during narration.
+- Add subtle interface interaction sound effects where appropriate.
+- Synchronize transitions with the soundtrack.
+- Apply professional audio mixing and normalization.
+- Prevent clipping and distortion.
+- Apply smooth fade-in and fade-out.
+- Verify playback on headphones and simulated mobile speakers where possible.
+
+Do not use copyrighted music or imitate existing commercial songs.
+
+## 8. Real Application Footage
+
+Use Playwright or equivalent browser automation to capture real TestCraft interfaces.
+
+Requirements:
+
+- Use an isolated local environment.
+- Use synthetic demo accounts and test data.
+- Capture a production-optimized build where practical.
+- Use realistic student progress.
+- Avoid loading screens and broken states.
+- Hide browser development tools.
+- Use clean browser framing.
+- Capture high-resolution footage.
+- Demonstrate actual working functionality.
+
+Never expose:
+
+- Personal email addresses.
+- Real student accounts.
+- Administrator information.
+- Authentication tokens.
+- API keys.
+- Private database information.
+- Assessment answer keys.
+- Sensitive user data.
+
+Do not alter real production accounts or learning progress.
+
+## 9. Accuracy and Product Positioning
+
+Promote TestCraft v1.0 as the first official release of an educational Software Testing and QA platform.
+
+Communicate that the platform will continue evolving.
+
+Do not advertise the following planned features as currently available:
+
+- AI-powered grading.
+- AI chatbot.
+- Dedicated practical challenge labs.
+- Paid testing opportunities.
+- QA marketplace.
+- Company testing projects.
+- Accredited certifications.
+
+Do not invent user statistics, testimonials, partnerships, achievements or employment guarantees.
+
+## 10. Technical Implementation
+
+Use the most appropriate available production tools, including:
+
+- Remotion.
+- React.
+- Playwright.
+- FFmpeg.
+- High-quality Arabic text-to-speech tools.
+- Original audio generation tools.
+
+Create an isolated marketing workspace.
+
+Do not introduce unnecessary dependencies or changes into the main TestCraft application.
+
+Ensure that the video creation workflow is reproducible and editable.
+
+## 11. Required Final Deliverables
+
+Create the following actual finished files:
+
+1. TestCraft_Launch_Landscape.mp4
+
+- Resolution: 1920 × 1080.
+- Aspect ratio: 16:9.
+- Arabic narration.
+- English burned-in subtitles.
+- Background music and sound effects.
+
+2. TestCraft_Launch_Portrait.mp4
+
+- Resolution: 1080 × 1350.
+- Aspect ratio: 4:5.
+- Optimized for LinkedIn mobile viewing.
+- Arabic narration.
+- English burned-in subtitles.
+- Background music and sound effects.
+- Independently adapted composition, not a stretched or blindly cropped landscape video.
+
+3. TestCraft_VoiceOver_AR.wav
+
+4. TestCraft_Background_Music.wav
+
+5. TestCraft_Subtitles_EN.srt
+
+6. TestCraft_Thumbnail.png
+
+7. Editable video source files.
+
+8. README containing regeneration instructions.
+
+Video technical specifications:
+
+- MP4 container.
+- H.264 encoding.
+- AAC audio.
+- 30 FPS.
+- High-quality rendering.
+- Web-optimized playback.
+- Audio and video streams properly synchronized.
+
+Save everything inside:
+
+marketing/launch-v1/video/
+
+Organize the directory into:
+
+- assets/
+- footage/
+- audio/
+- subtitles/
+- source/
+- exports/
+
+## 12. Quality Assurance and Final Verification
+
+Before declaring completion:
+
+- Render both final MP4 videos.
+- Inspect the actual rendered footage.
+- Verify that narration is audible.
+- Verify Arabic pronunciation.
+- Verify English subtitle accuracy and timing.
+- Verify that background music does not overpower narration.
+- Verify Arabic typography and RTL rendering.
+- Check for overlapping text.
+- Check for cropped interface elements.
+- Check for broken transitions and blank frames.
+- Verify video duration.
+- Verify resolution and frame rate.
+- Verify audio streams using FFprobe or equivalent.
+- Confirm that all advertised features exist.
+- Confirm that no private data is visible.
+- Confirm that all exported files are playable.
+
+Fix all identified issues before delivery.
+
+## 13. Important Restrictions
+
+- Do not modify the main application.
+- Do not modify production database records.
+- Do not deploy or publish anything online.
+- Do not push changes to GitHub.
+- Do not expose secrets.
+- Do not incur external service charges without explicit approval.
+- Do not deliver only a storyboard or source code.
+- Do not silently omit narration, subtitles or music.
+- Do not claim successful rendering without verifying the actual exported files.
+
+Work autonomously through all available implementation and rendering steps.
+
+If a required capability is unavailable, investigate suitable alternatives and complete all remaining independent work.
+
+## 14. Final Report
+
+Provide a concise report containing:
+
+- Generated files and their exact locations.
+- Video duration and resolution.
+- Voice-over generation method.
+- Music generation method.
+- Rendering tools used.
+- Actual verification results.
+- Any remaining limitations.
+
+The expected final result is a professional promotional video for TestCraft v1.0 that can be uploaded directly to LinkedIn without additional editing.

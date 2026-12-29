@@ -69,7 +69,9 @@ export const ar = {
     reports: "التقارير",
     settings: "الإعدادات",
     privacyPolicy: "سياسة الخصوصية",
-    terms: "الشروط",
+    terms: "شروط الاستخدام",
+    about: "عن TestCraft",
+    contactUs: "تواصل معنا",
     linkedin: "LinkedIn",
     github: "GitHub",
     email: "البريد الإلكتروني",
@@ -79,16 +81,15 @@ export const ar = {
   legal: {
     privacy: {
       title: "سياسة الخصوصية",
-      subtitle: "كيف تتعامل TestCraft مع معلومات الحساب والتعلم والتقارير والملف الشخصي في نسخة MVP.",
+      subtitle: "تعرّف على ما تحفظه TestCraft عن حسابك وتعلّمك، ومن يستطيع الاطّلاع عليه، وكيف تطلب نسخة أو تصحيحًا أو حذفًا.",
     },
     terms: {
-      title: "الشروط",
-      subtitle: "القواعد والتوقعات العملية لاستخدام TestCraft كمنصة تعلم في ضمان الجودة.",
+      title: "شروط الاستخدام",
+      subtitle: "مسؤولياتك عند استخدام TestCraft والتعامل مع المواد التعليمية وتسليم التقييمات.",
     },
     backToAcademy: "العودة إلى الأكاديمية",
     lastUpdated: "آخر تحديث",
     tableOfContents: "جدول المحتويات",
-    mvpDisclaimer: "تم توفير هذه الصفحة القانونية كنموذج عام لنسخة MVP من TestCraft، وينصح بمراجعتها قبل الإطلاق الرسمي.",
   },
   admin: {
     reportsReview: "مراجعة التقارير",

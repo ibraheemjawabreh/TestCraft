@@ -1,0 +1,7 @@
+.venv/
+node_modules/
+*.log
+audio/*.dat
+assets/phone-test.wav
+listen.wav
+*.zip

@@ -2,6 +2,7 @@ import { resolveLocale } from '@/lib/locale'
 import { ModuleView } from '@/components/academy/home/module-view'
 import { getLearningPathWithProgress, getAllLearningPaths } from '@/lib/academy/services/ModuleService'
 import { requireTester } from '@/lib/auth/require-tester'
+import { getVerifiedViewer } from '@/lib/auth/viewer'
 import { getDisplayName } from '@/lib/auth/account-identity'
 import { getDictionary } from '@/i18n/get-dictionary'
 import Link from 'next/link'
@@ -18,21 +19,19 @@ export default async function AcademyPage({
   const { locale: routeLocale } = await params
   const locale = resolveLocale(routeLocale)
 
-  const pathsPromise = getAllLearningPaths(locale)
-  const [dictionary, { user, profile }, query] = await Promise.all([
-    getDictionary(locale), requireTester(locale), searchParams,
+  const [{ data: catalog }, viewer, query, dictionary] = await Promise.all([
+    getAllLearningPaths(locale), getVerifiedViewer(), searchParams, getDictionary(locale),
   ])
+  const paths = catalog ?? []
   const selected = query?.path
-  // On a path switch the ID is already known. Start the scoped reads while
-  // validating that the path is still in the student's visible catalog.
-  const selectedData = typeof selected === 'string' && pathIdPattern.test(selected)
-    ? getLearningPathWithProgress(selected, user.id, locale,
-      pathsPromise.then(({ data }) => data?.find(path => path.id === selected) ?? null))
-    : null
-  const paths = (await pathsPromise).data ?? []
-  const activePath = paths.find(p => p.id === selected) ?? paths[0]
+  const activePath = (typeof selected === 'string' && pathIdPattern.test(selected)
+    ? paths.find(p => p.id === selected) : null) ?? paths[0]
+  const [{ user, profile }, result] = await Promise.all([
+    requireTester(locale),
+    viewer && activePath ? getLearningPathWithProgress(activePath.id, viewer.user.id, locale, activePath) : null,
+  ])
 
-  if (!activePath) {
+  if (!activePath || !result) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
         <p className="text-muted-foreground">{dictionary.academy.failedToLoad}</p>
@@ -40,9 +39,7 @@ export default async function AcademyPage({
     )
   }
 
-  const { data: pathData, error } = await (selectedData && activePath.id === selected
-    ? selectedData
-    : getLearningPathWithProgress(activePath.id, user.id, locale, activePath))
+  const { data: pathData, error } = result
 
   return error || !pathData ? (
     <div className="flex flex-col items-center justify-center py-24 text-center">

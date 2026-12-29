@@ -2,9 +2,8 @@ import { resolveLocale } from '@/lib/locale'
 import type { Metadata } from 'next'
 
 import { LegalPageLayout } from '@/components/legal/legal-page-layout'
-import { siteConfig } from '@/config/site'
+import { officialMetadata } from '@/components/marketing/official-page'
 import { legalContent } from '@/content/legal'
-import { type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 
 export async function generateMetadata({
@@ -17,11 +16,8 @@ export async function generateMetadata({
 
   const dictionary = await getDictionary(locale)
 
-  return {
-    title: dictionary.legal.terms.title,
-    description: dictionary.legal.terms.subtitle,
-    creator: siteConfig.creator.name,
-  }
+  const { title, subtitle } = dictionary.legal.terms
+  return officialMetadata(locale, 'terms', title, subtitle)
 }
 
 export default async function TermsPage({

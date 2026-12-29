@@ -1,5 +1,7 @@
 # TestCraft Phase 4 — Challenges and reports
 
+> **Historical record.** Features, counts and operational steps reflect an earlier phase. Use the [current overview](../README.md) for v1.0.0. Verify schema prerequisites before running any historical instructions.
+
 The implementation is on `codex/testcraft-phase-4`, based on the verified Phase 3 and hydration checkpoint `1b88dba`. The [Phase 1](PERFORMANCE_PHASE_1.md), [Phase 1.5](PERFORMANCE_PHASE_1_5.md), [Phase 2](PHASE_2_HOMEPAGE_LEARNING_PATHS.md), and [Phase 3](PHASE_3_NAVIGATION_PROFILE.md) handoffs informed the route, authorization and benchmark choices.
 
 ## Architecture and student flow
