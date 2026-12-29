@@ -1,0 +1,32 @@
+{
+  "TestCraft_Background_Music.wav": {
+    "rms": -20.524375393699348,
+    "peak": 0.56280517578125
+  },
+  "TestCraft_VoiceOver_AR.wav": {
+    "rms": -17.339256998325265,
+    "peak": 0.79730224609375
+  },
+  "Landscape": {
+    "width": 1920,
+    "height": 1080,
+    "duration": "75.000000",
+    "audio_duration": "75.000000",
+    "frames": "2250",
+    "fps": "30/1",
+    "audio": "aac",
+    "video": "h264",
+    "mix": "\n\n  Integrated loudness:\n    I:         -14.4 LUFS\n    Threshold: -24.6 LUFS\n\n  Loudness range:\n    LRA:         2.0 LU\n    Threshold: -34.6 LUFS\n    LRA low:   -15.6 LUFS\n    LRA high:  -13.6 LUFS\n\n  True peak:\n    Peak:       -1.3 dBFS\n[out#0/null @ 000001ac72602180] video:932KiB audio:14062KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown\nframe= 2250 fps=400 q=-0.0 Lsize=N/A time=00:01:15.00 bitrate=N/A speed=13.3x elapsed=0:00:05.62    \n"
+  },
+  "Portrait": {
+    "width": 1080,
+    "height": 1350,
+    "duration": "75.000000",
+    "audio_duration": "75.000000",
+    "frames": "2250",
+    "fps": "30/1",
+    "audio": "aac",
+    "video": "h264",
+    "mix": "\n\n  Integrated loudness:\n    I:         -14.4 LUFS\n    Threshold: -24.6 LUFS\n\n  Loudness range:\n    LRA:         2.0 LU\n    Threshold: -34.6 LUFS\n    LRA low:   -15.6 LUFS\n    LRA high:  -13.6 LUFS\n\n  True peak:\n    Peak:       -1.3 dBFS\n[out#0/null @ 0000016985b93a40] video:932KiB audio:14062KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown\nframe= 2250 fps=454 q=-0.0 Lsize=N/A time=00:01:15.00 bitrate=N/A speed=15.1x elapsed=0:00:04.95    \n"
+  }
+}
